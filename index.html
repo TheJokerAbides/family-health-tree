@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Family health tree</title>
+<meta name="claude:search" content="A family medical history app drawn as a pedigree chart, or genogram. People add relatives and their health conditions, note a likely cause such as smoking, trace one condition through the family, and switch whose point of view the tree and history are shown from. White chart with a dark red header and red trace lines. Also called a family health portrait or medical family tree.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b0a11);--ink:light-dark(#2b0b16,#fbeaee);--mut:light-dark(#75515d,#c9a3ae);--deep:light-dark(#5e0f28,#430a1c);--soft:light-dark(#fbe6ea,#34121f);--line:light-dark(#c9a9b2,#75495a);--rule:light-dark(#efd3da,#4a2130);--hot:light-dark(#d9103f,#ff5378);--onhot:light-dark(#fff,#2b0b16);--field:light-dark(#fff,#260f18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible Next","Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+h1,h2,h3,p{margin:0}h2{font-size:26px;line-height:1.15}h3{font-size:17px;line-height:1.3}
+button,select,input,textarea{font:inherit;color:inherit}
+button,.btn{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:var(--field);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button:hover{border-color:var(--hot)}button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--hot);border-color:var(--hot);color:var(--onhot);font-weight:700}
+button.txt{border:0;background:none;padding:4px 0;min-height:32px;text-decoration:underline;text-underline-offset:3px;text-align:left;justify-content:flex-start}
+input:not([type=checkbox],[type=radio]),select,textarea{width:100%;min-height:44px;padding:8px 10px;font-weight:400;border:1px solid var(--line);border-radius:6px;background:var(--field)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--hot);flex:none}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+a{color:var(--hot)}[hidden]{display:none!important}.mut{color:var(--mut)}.sm{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--deep);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+header h1{font-size:20px;line-height:1.2;margin-right:auto}
+header label{display:flex;align-items:center;gap:8px;font-weight:600}
+header select{width:auto;max-width:210px;color:var(--ink)}
+header button,header summary{color:#fff;background:none;border:1px solid #ffffff70}
+header details{position:relative}header summary{list-style:none;min-height:44px;padding:8px 14px;border-radius:6px;cursor:pointer;display:flex;align-items:center}
+header summary::-webkit-details-marker{display:none}
+#menu{position:absolute;right:0;top:50px;z-index:9;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:12px;width:270px;display:grid;gap:8px}
+#menu button{color:var(--ink);border-color:var(--line)}
+#note{background:var(--soft);padding:8px 16px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
+</style>
+<header>
+  <h1>Family health tree</h1>
+  <label id="vlab" hidden>Viewing as <select id="view"></select></label>
+  <button id="undo" data-act="undo" hidden>Undo</button>
+  <details id="more"><summary>Share and back up</summary>
+    <div id="menu">
+      <button data-act="export">Save a backup file</button>
+      <button data-act="importpick">Load a backup file</button>
+      <p class="sm mut">Loading a file merges it with this tree. For each person, the most recently edited record is kept.</p>
+    </div></details>
+</header>
+<div id="note" role="status" hidden></div>
+<input type="file" id="file" accept=".json,application/json" hidden aria-label="Backup file">
+
+<style>
+#app{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 390px}
+#left{display:flex;flex-direction:column;min-height:0;position:relative}
+#trace{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--rule)}
+#trace label{font-weight:600}#trace select{width:auto;max-width:280px;flex:0 1 auto}
+#key{flex-basis:100%;display:flex;flex-wrap:wrap;gap:2px 18px;font-size:14px}
+#key svg{vertical-align:-4px;margin-right:5px}
+#tree{flex:1;overflow:auto;min-height:0;cursor:grab;touch-action:pan-x pan-y}
+#tree.drag{cursor:grabbing;user-select:none}
+#tree svg{display:block;margin:auto}
+#zoom{position:absolute;right:14px;bottom:14px;display:flex;gap:4px}#zoom button{min-width:44px;padding:4px 10px}
+.n{cursor:pointer;outline:none}.n .s{fill:var(--field);stroke:var(--ink);stroke-width:2}
+.n:hover .s,.n:focus-visible .s{stroke:var(--hot);stroke-width:4}
+.n text{text-anchor:middle;font-size:14px;fill:var(--ink)}.n .r{fill:var(--mut);font-size:13px}.n .nm{font-weight:700}
+.halo{fill:var(--soft)}.n.sel .s{stroke:var(--hot);stroke-width:4}
+.e{fill:none;stroke:var(--line);stroke-width:2}.e.ad{stroke-dasharray:3 5}
+.h{fill:none;stroke:var(--hot);stroke-width:5;stroke-linejoin:round}.h.me{stroke-width:3;stroke-dasharray:7 6}
+#side{border-left:1px solid var(--rule);overflow:auto;padding:0 20px 28px}
+#tabs{display:flex;gap:4px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:2}
+#tabs button{flex:1;border:0;border-bottom:3px solid var(--rule);border-radius:0;background:none;padding:6px}
+#tabs button[aria-selected=true]{border-color:var(--hot);font-weight:700}
+#pane{display:grid;gap:18px;padding-top:8px}
+#pane section{display:grid;gap:8px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.flag{background:var(--soft);padding:12px 14px;border-radius:6px;display:grid;gap:10px}
+.flag p b{display:block}
+.c{border-top:1px solid var(--rule);padding-top:10px;display:grid;gap:3px}
+.c .txt{font-weight:700;font-size:17px}
+.rel{display:flex;justify-content:space-between;gap:12px}.rel button{flex:1}.rel span{flex:none;text-align:right;padding-top:5px}
+dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px}dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
+.pill{min-height:36px;padding:4px 12px;border-radius:18px;font-size:15px}.pill[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:var(--onhot)}
+#empty{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:30px;padding:30px max(5vw,16px);background:var(--soft)}
+#empty h2{font-size:clamp(32px,4.6vw,50px);line-height:1.05}#empty div{display:grid;gap:18px;max-width:520px}#empty>svg{width:100%;max-height:62vh}
+@media(max-width:860px){body{height:auto}#app{grid-template-columns:minmax(0,1fr)}#tree{height:56vh;flex:none}#side{border:0;border-top:8px solid var(--soft);overflow:visible;padding-inline:16px;scroll-margin-top:0}#empty{grid-template-columns:minmax(0,1fr);flex:none}#empty>svg{max-height:300px}}
+@media(max-width:480px){header h1{flex-basis:100%}header label{flex:1 1 100%}header select{flex:1;max-width:none}#trace select{flex:1}}
+</style>
+<div id="load" style="padding:40px 16px">Opening the tree…</div>
+<div id="empty" hidden>
+  <div>
+    <h2>Map what runs in your family</h2>
+    <p>Start with one person and their health history, then add relatives around them. Trace any condition through the tree, and switch to anyone's point of view to see their side of it.</p>
+    <p class="row"><button class="go" data-act="first">Add the first person</button><button data-act="example">Open an example family</button></p>
+    <button class="txt" data-act="importpick">Load a backup file</button>
+  </div>
+  <svg viewBox="0 0 520 400" aria-hidden="true"><g fill="none" stroke="var(--line)" stroke-width="4"><path d="M120 70H260M190 70V165M90 165H290M90 165V200M290 165V200M290 225H420M355 225V310M270 310H440M270 310V340M440 310V340"/></g><path d="M260 70H190V165H290V225H355V310H440V350" fill="none" stroke="var(--hot)" stroke-width="10" stroke-linejoin="round"/><g fill="var(--bg)" stroke="var(--ink)" stroke-width="4"><rect x="70" y="45" width="50" height="50"/><rect x="65" y="200" width="50" height="50"/><rect x="400" y="200" width="50" height="50"/><rect x="245" y="335" width="50" height="50"/></g><g fill="var(--hot)" stroke="var(--ink)" stroke-width="4"><circle cx="270" cy="70" r="27"/><circle cx="290" cy="225" r="27"/></g><circle cx="440" cy="360" r="27" fill="var(--bg)" stroke="var(--hot)" stroke-width="5"/><path d="M58 107 132 33M239 101 301 39" stroke="var(--ink)" stroke-width="4"/></svg>
+</div>
+<main id="app" hidden>
+  <div id="left">
+    <div id="trace"><label for="cond">Trace a condition</label><select id="cond"></select><button id="clear" data-act="untrace">Clear</button><div id="key"></div></div>
+    <div id="tree" tabindex="-1"></div>
+    <div id="zoom"><button data-act="zout" aria-label="Zoom out">−</button><button data-act="fit">Fit</button><button data-act="zin" aria-label="Zoom in">+</button></div>
+  </div>
+  <aside id="side"><div id="tabs" role="tablist">
+    <button role="tab" id="t-history" data-tab="history">History</button><button role="tab" id="t-trace" data-tab="trace">Trace</button><button role="tab" id="t-person" data-tab="person">People</button></div>
+    <div id="pane" role="tabpanel"></div></aside>
+</main>
+
+<style>
+dialog{border:0;border-radius:10px;padding:0;width:min(680px,calc(100vw - 20px));max-height:calc(100dvh - 20px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#2b0b16a0}
+dialog form{display:flex;flex-direction:column;max-height:calc(100dvh - 20px)}
+dialog .top,dialog .end{padding:14px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+dialog .top{background:var(--deep);color:#fff}dialog .end{border-top:1px solid var(--rule);justify-content:flex-end}
+#fb{overflow:auto;padding:18px 20px;display:grid;gap:22px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.g>label,.fl{display:grid;gap:4px;align-content:start;font-weight:600}
+.wide{grid-column:1/-1}label.ck{display:flex;gap:10px;align-items:center;font-weight:400;min-height:44px}
+.cr{display:grid;grid-template-columns:minmax(0,1fr) 92px 150px 44px;gap:8px;align-items:center;border-top:1px solid var(--rule);padding:8px 0}
+.wy{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.wy select{width:auto;flex:0 1 230px}.wy input{flex:1 1 220px}
+.cat{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+@media(max-width:560px){.cr{grid-template-columns:84px minmax(0,1fr) 44px}.cr b{grid-column:1/-1}}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:6px;z-index:30;max-width:calc(100vw - 32px)}
+</style>
+<dialog id="dlg" aria-labelledby="dt"><form id="form" novalidate><div class="top"><h2 id="dt"></h2></div><div id="fb"></div><div class="end"><p id="ferr" role="alert" style="margin-right:auto;color:var(--hot);font-weight:700"></p><button type="button" data-act="cancel">Cancel</button><button class="go" id="save">Save person</button></div></form></dialog>
+<dialog id="cp" aria-labelledby="cpt"><div style="padding:20px;display:grid;gap:12px"><h3 id="cpt">Copy this text</h3><textarea id="cptxt" rows="12" readonly aria-label="Text to copy"></textarea><button data-act="cpclose">Close</button></div></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+{
+const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NOW=new Date().getFullYear();
+/* ---- condition list. inh: D dominant, R recessive, X X-linked. early: age before which a diagnosis is unusual [female, male] ---- */
+const CATS=[
+['Cancer',['Breast cancer','Ovarian cancer','Colorectal cancer','Prostate cancer','Pancreatic cancer','Uterine (endometrial) cancer','Melanoma','Stomach cancer','Kidney cancer','Thyroid cancer','Lung cancer','Bladder cancer','Liver cancer','Mouth or throat cancer','Leukemia or lymphoma']],
+['Heart and blood vessels',['Coronary heart disease or heart attack','Stroke','High blood pressure','High cholesterol','Atrial fibrillation','Cardiomyopathy','Aortic aneurysm','Sudden cardiac death','Blood clots']],
+['Diabetes, hormones and bones',['Type 1 diabetes','Type 2 diabetes','Thyroid disease','Osteoporosis','Gout']],
+['Brain and nerves',["Alzheimer's or other dementia","Parkinson's disease",'Epilepsy','Migraine','Multiple sclerosis','ALS']],
+['Mental health',['Depression','Anxiety disorder','Bipolar disorder','Schizophrenia','Substance use disorder','ADHD','Autism']],
+['Lungs, allergy and immune',['Asthma','COPD','Severe allergies','Rheumatoid arthritis','Lupus','Psoriasis','Celiac disease',"Crohn's disease or ulcerative colitis"]],
+['Liver, kidneys, eyes and ears',['Liver disease or cirrhosis','Chronic kidney disease','Glaucoma','Macular degeneration','Early hearing loss']],
+['Single-gene conditions',['BRCA1 or BRCA2 variant','Lynch syndrome','Familial hypercholesterolemia',"Huntington's disease",'Marfan syndrome','Polycystic kidney disease','Neurofibromatosis','Factor V Leiden','Sickle cell disease','Thalassemia','Cystic fibrosis','Hemochromatosis','Alpha-1 antitrypsin deficiency','Tay-Sachs disease','Phenylketonuria (PKU)','Spinal muscular atrophy','Hemophilia','Duchenne muscular dystrophy','Fragile X syndrome','Color blindness']]];
+const INH={D:['BRCA1 or BRCA2 variant','Lynch syndrome','Familial hypercholesterolemia',"Huntington's disease",'Marfan syndrome','Polycystic kidney disease','Neurofibromatosis','Factor V Leiden'],R:['Sickle cell disease','Thalassemia','Cystic fibrosis','Hemochromatosis','Alpha-1 antitrypsin deficiency','Tay-Sachs disease','Phenylketonuria (PKU)','Spinal muscular atrophy'],X:['Hemophilia','Duchenne muscular dystrophy','Fragile X syndrome','Color blindness']};
+const INHT={D:'Usually dominant: one changed copy of the gene is enough. Each child of someone who has it has about a 1 in 2 chance of inheriting that copy.',R:'Usually recessive: it takes a changed copy from both parents. People with one copy are carriers and often have no symptoms.',X:'Usually X-linked: the gene is on the X chromosome, so males are affected more often and females can be carriers.'};
+const inhOf=n=>Object.keys(INH).find(k=>INH[k].includes(n));
+const EARLY={'Breast cancer':[50,50],'Colorectal cancer':[50,50],'Uterine (endometrial) cancer':[50,50],'Coronary heart disease or heart attack':[65,55]};
+const WHY={smoking:'smoking',alcohol:'alcohol',exposure:'work or environmental exposure',weight:'weight, diet or inactivity',infection:'infection',injury:'injury',treatment:'a medicine or treatment',age:'older age',other:'another cause'};
+const LINK={smoking:['Lung cancer','Bladder cancer','Mouth or throat cancer','Pancreatic cancer','Kidney cancer','Stomach cancer','COPD','Coronary heart disease or heart attack','Stroke','Aortic aneurysm'],alcohol:['Liver disease or cirrhosis','Liver cancer','Mouth or throat cancer']};
+const hint=(p,c)=>c.why?[]:[['smoking',['former','current'].includes(p.smoke)],['alcohol',['heavy','past'].includes(p.alcohol)]].filter(([k,on])=>on&&LINK[k].includes(c.n)).map(h=>h[0]);
+const why=c=>c.why?`Likely linked to ${WHY[c.why]}${c.ctx?`: ${c.ctx}`:''}`:'', whyP=c=>c.why?`<p class="sm mut">${esc(why(c))}</p>`:'';
+const ST={yes:'Diagnosed',maybe:'Suspected',carrier:'Carrier only'};
+
+/* ---- state ---- */
+let P={},real={},mode='load',db=null,sample=false,view='',cond='',sel='',tab='history',deg=9,zoom=1,undoS=[],D=null,ctx=null,q='',busy=false;
+const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}};
+const num=v=>{const n=parseInt(v,10);return Number.isFinite(n)&&n>=0&&n<2200?n:null}, str=(v,m=400)=>typeof v==='string'?v.slice(0,m):'';
+const okId=i=>typeof i==='string'&&/^[A-Za-z0-9-]{1,40}$/.test(i);
+const norm=(id,o={})=>({id,name:str(o.name,80)||'Unnamed',sex:['F','M'].includes(o.sex)?o.sex:'U',born:num(o.born),dead:!!o.dead,diedAge:num(o.diedAge),cause:str(o.cause),ancestry:str(o.ancestry),smoke:str(o.smoke,20),alcohol:str(o.alcohol,20),known:str(o.known,10),notes:str(o.notes,4000),
+  conds:(Array.isArray(o.conds)?o.conds:[]).filter(c=>c&&str(c.n)).map(c=>({n:str(c.n,80),age:num(c.age),st:Object.hasOwn(ST,c.st)?c.st:'yes',why:Object.hasOwn(WHY,c.why)?c.why:'',ctx:WHY[c.why]?str(c.ctx,200):''})),
+  parents:(Array.isArray(o.parents)?o.parents:[]).filter(okId).slice(0,2),adopted:!!o.adopted,partners:(Array.isArray(o.partners)?o.partners:[]).filter(okId),created:+o.created||0,updated:+o.updated||0});
+const blank=()=>norm('p'+Math.random().toString(36).slice(2,10),{name:' ',created:Date.now()});
+const all=()=>Object.values(P).sort((a,b)=>a.created-b.created);
+const kids=id=>all().filter(p=>p.parents.includes(id)).sort((a,b)=>(a.born??9999)-(b.born??9999));
+const pars=id=>(P[id]?.parents||[]).filter(x=>P[x]), bio=id=>P[id]?.adopted?[]:pars(id);
+const mates=id=>[...new Set([...P[id].partners,...all().filter(p=>p.partners.includes(id)).map(p=>p.id),...kids(id).flatMap(k=>pars(k.id))])].filter(x=>P[x]&&x!==id);
+const has=(id,c)=>P[id].conds.find(x=>x.n.toLowerCase()===c.toLowerCase());
+const age=p=>p.dead?p.diedAge:p.born?NOW-p.born:null;
+
+/* ---- kinship ---- */
+let kin={};
+function ups(id){const out=[];(function go(x,path){out.push(path);if(path.length<9)for(const m of bio(x))if(!path.includes(m))go(m,[...path,m])})(id,[id]);return out}
+function rel(a,b){const k=a+'|'+b;if(kin[k])return kin[k];
+  const A=ups(a),B=ups(b);let r=0,best=99,paths=[];
+  for(const x of A)for(const y of B){const t=x.at(-1);if(t!==y.at(-1))continue;if(x.slice(0,-1).some(i=>y.includes(i)))continue;
+    const l=x.length+y.length-2;r+=.5**l;if(l<best){best=l;paths=[]}if(l===best)paths.push([x,y])}
+  let o={r,paths};
+  if(paths.length){const[x,y]=paths[0];o.up=x.length-1;o.dn=y.length-1;
+    const s=new Set(paths.map(z=>z[0].length>1?P[z[0][1]].sex:''));o.side=s.size===1?{F:'Maternal',M:'Paternal'}[[...s][0]]||'':'';
+    o.half=o.up>0&&o.dn>0&&new Set(paths.map(z=>z[0].at(-1))).size===1&&bio(x.at(-2)).length===2&&bio(y.at(-2)).length===2}
+  return kin[k]=o}
+const ALC={none:'None or rarely',moderate:'Light or moderate',heavy:'Heavy, current',past:'Heavy, in the past'};
+const w=(s,f,m,u)=>s==='F'?f:s==='M'?m:u, gr=n=>'great-'.repeat(Math.max(0,n));
+function relName(a,b){if(a===b)return'Self';const x=P[b].sex,o=rel(a,b);
+  if(o.paths.length){const{up,dn}=o;let t;
+    if(!up)t=dn===1?w(x,'daughter','son','child'):gr(dn-2)+'grand'+w(x,'daughter','son','child');
+    else if(!dn)t=up===1?w(x,'mother','father','parent'):gr(up-2)+'grand'+w(x,'mother','father','parent');
+    else if(up===1&&dn===1)t=(o.half?'half-':'')+w(x,'sister','brother','sibling');
+    else if(up===1)t=(o.half?'half-':'')+gr(dn-2)+w(x,'niece','nephew','niece or nephew');
+    else if(dn===1)t=(o.half?'half-':'')+gr(up-2)+w(x,'aunt','uncle','aunt or uncle');
+    else{const n=Math.min(up,dn)-1,m=Math.abs(up-dn);t=(o.half?'half-':'')+(['','first','second','third','fourth'][n]||n+'th')+' cousin'+(m?m===1?' once removed':m===2?' twice removed':` ${m} times removed`:'')}
+    if(o.side&&up>0&&!(up===1&&!o.half))t=o.side+' '+t;
+    return t[0].toUpperCase()+t.slice(1)}
+  if(pars(a).includes(b))return'Adoptive '+w(x,'mother','father','parent');
+  if(pars(b).includes(a))return'Adopted '+w(x,'daughter','son','child');
+  if(mates(a).includes(b))return'Partner';
+  const near=mates(b).map(m=>rel(a,m).r?m:0).filter(Boolean).sort((m,n)=>rel(a,n).r-rel(a,m).r)[0];
+  if(near)return relName(a,near)+"'s partner";
+  for(const m of mates(a))if(rel(m,b).r)return"Partner's "+relName(m,b).toLowerCase();
+  return'Not a blood relative'}
+const degree=r=>r>=.36?1:r>=.18?2:r>=.09?3:4, DEG={1:'first-degree',2:'second-degree',3:'third-degree',4:'distant'};
+
+/* ---- tree layout ---- */
+const SX=134,ROW=206,R=23;
+function layout(){const ids=all().map(p=>p.id);if(!ids.length)return null;
+  const kidsM={},matesM={};ids.forEach(i=>{kidsM[i]=kids(i).map(k=>k.id);matesM[i]=mates(i)});
+  const g={},key={};let base=0;
+  for(const s of ids){if(g[s]!=null)continue;g[s]=0;const Q=[s];while(Q.length){const c=Q.shift(),set=(o,v)=>{if(g[o]==null){g[o]=v;Q.push(o)}};pars(c).forEach(o=>set(o,g[c]-1));matesM[c].forEach(o=>set(o,g[c]));kidsM[c].forEach(o=>set(o,g[c]+1))}}
+  for(let t=0,ch=1;ch&&t<ids.length+2;t++){ch=0;for(const i of ids){for(const m of pars(i))if(g[i]<=g[m]){g[i]=g[m]+1;ch=1}for(const m of matesM[i])if(g[i]<g[m]){g[i]=g[m];ch=1}}}
+  const lr=a=>[...a].sort((x,y)=>(P[x].sex==='M'?0:P[x].sex==='U'?1:2)-(P[y].sex==='M'?0:P[y].sex==='U'?1:2));
+  const up=(p,lo,hi,dir)=>{if(key[p]!=null)return;const m=(lo+hi)/2;key[p]=m;const pr=lr(pars(p));pr.forEach((a,i)=>i?up(a,m,hi,1):up(a,lo,m,-1));
+    const sb=[...new Set(pr.flatMap(a=>kidsM[a]))].filter(s=>key[s]==null),n=sb.length;
+    sb.forEach((s,i)=>{const L=dir<0||(dir===0&&(P[s].born??9999)<(P[p].born??9999)),a=L?lo:m,z=L?m:hi,st=(z-a)/(n+1);down(s,a+st*(i+.55),a+st*(i+1.45))})};
+  const down=(p,lo,hi)=>{if(key[p]!=null)return;const m=(lo+hi)/2,W=hi-lo;key[p]=m;fam(p,lo,hi,W*.02,W*.2)};
+  const fam=(p,lo,hi,a,b)=>{const m=key[p];matesM[p].forEach((q,i)=>up(q,m+a+i*b*.1,m+b,1));const k=kidsM[p].filter(c=>key[c]==null),st=(hi-lo)/2/(k.length||1);k.forEach((c,i)=>down(c,m-(hi-lo)/4+st*i,m-(hi-lo)/4+st*(i+1)))};
+  for(const s of ids){if(key[s]!=null)continue;const nb=[...kidsM[s],...matesM[s],...pars(s)].find(x=>key[x]!=null);if(nb&&base){key[s]=key[nb]+.0001}else{up(s,base,base+1,0);fam(s,base,base+1,1,2);base+=3}
+    for(let ch=1;ch;){ch=0;for(const i of ids)if(key[i]==null){const n=[...kidsM[i],...matesM[i],...pars(i)].find(x=>key[x]!=null);if(n){key[i]=key[n]+.0001;ch=1}}}}
+  const rows={};const seen=new Set;
+  for(const s of ids){if(seen.has(s))continue;const m=[s];seen.add(s);for(let i=0;i<m.length;i++)for(const o of matesM[m[i]])if(!seen.has(o)&&g[o]===g[s]){seen.add(o);m.push(o)}
+    m.sort((a,b)=>key[a]-key[b]);if(m.length>2){const hub=[...m].sort((a,b)=>matesM[b].length-matesM[a].length)[0];m.splice(m.indexOf(hub),1);m.splice(Math.floor((m.length+1)/2),0,hub)}
+    (rows[g[s]]??=[]).push({m,k:m.reduce((t,i)=>t+key[i],0)/m.length})}
+  const gs=Object.keys(rows).map(Number).sort((a,b)=>a-b);gs.forEach(r=>rows[r].sort((a,b)=>a.k-b.k));
+  const U={};for(const i of ids){const pr=pars(i);if(!pr.length)continue;const k=[...pr].sort().join();(U[k]??={p:pr,c:[]}).c.push(i)}
+  for(const i of ids)for(const m of matesM[i]){const k=[i,m].sort().join();U[k]??={p:[i,m],c:[]}}
+  const un=Object.values(U),of={},by={};un.forEach(u=>{u.c.forEach(c=>of[c]=u);u.p.forEach(p=>(by[p]??=[]).push(u))});
+  let x={};const mid=u=>u.p.reduce((t,p)=>t+x[p],0)/u.p.length,avg=a=>a.reduce((s,v)=>s+v,0)/a.length;
+  const wish=b=>{const W=[];b.m.forEach(i=>{const u=of[i];if(u)W.push(mid(u)-avg(u.c.map(c=>x[c])));});const us=new Set(b.m.flatMap(i=>by[i]||[]));us.forEach(u=>{if(u.c.length)W.push(avg(u.c.map(c=>x[c]))-mid(u))});return x[b.m[0]]+(W.length?avg(W):0)};
+  const place=(row,d)=>{let o=0;const S=[];row.forEach((b,i)=>{if(i)o+=row[i-1].m.length*SX+14;b.o=o;S.push({v:d[i]-o,n:1});while(S.length>1&&S.at(-2).v>S.at(-1).v){const z=S.pop(),y=S.pop();S.push({v:(z.v*z.n+y.v*y.n)/(z.n+y.n),n:z.n+y.n})}});let i=0;for(const s of S)for(let j=0;j<s.n;j++,i++)row[i].m.forEach((p,k)=>x[p]=s.v+row[i].o+k*SX)};
+  const relax=()=>{for(let t=0;t<40;t++)for(const r of t%2?gs:[...gs].reverse())place(rows[r],rows[r].map(wish))};
+  const cost=()=>{let c=0,len=0;for(const r of gs){const E=un.filter(u=>g[u.p[0]]===r).flatMap(u=>u.c.map(k=>[mid(u),x[k],u]));E.forEach((a,i)=>{len+=Math.abs(a[0]-a[1]);for(let j=0;j<i;j++){const b=E[j];if(a[2]!==b[2]&&(a[0]-b[0])*(a[1]-b[1])<0)c++}})}return c*900+len};
+  gs.forEach(r=>place(rows[r],rows[r].map((b,i)=>i*SX)));relax();
+  let best={c:cost(),x:{...x}};
+  for(let t=0;t<10;t++){gs.forEach(r=>{rows[r].forEach(b=>b.w=wish(b));rows[r].sort((a,b)=>a.w-b.w)});relax();const c=cost();if(c<best.c-1)best={c,x:{...x}}}
+  x=best.x;const mn=Math.min(...Object.values(x)),y={};ids.forEach(i=>{x[i]+=78-mn;y[i]=(g[i]-gs[0])*ROW+44});
+  /* sibling bars in separate lanes so different families never share a line */
+  const lanes={};un.filter(u=>u.c.length).map(u=>{u.x=mid(u);u.g=g[u.p[0]];const s=[u.x,...u.c.map(c=>x[c])];u.a=Math.min(...s);u.z=Math.max(...s);return u}).sort((a,b)=>(a.z-a.a)-(b.z-b.a)).forEach(u=>{const L=lanes[u.g]??=[];let i=0;while(L[i]?.some(v=>v.a<u.z+8&&u.a-8<v.z))i++;(L[i]??=[]).push(u);u.l=i});
+  un.forEach(u=>{u.y0=Math.max(...u.p.map(p=>y[p]));if(u.c.length)u.by=u.y0+ROW-R-16-Math.min(u.l,6)*11});
+  return{x,y,un,of,w:Math.max(...Object.values(x))+78,h:Math.max(...Object.values(y))+96}}
+
+/* ---- draw ---- */
+let L=null;
+function traced(){if(!cond)return null;const aff=all().filter(p=>has(p.id,cond)).map(p=>p.id),dx=aff.filter(i=>has(i,cond).st!=='carrier'),hot=new Set,me=new Set;
+  const add=(S,a,b)=>rel(a,b).paths.forEach(pp=>pp.forEach(q=>{for(let i=1;i<q.length;i++)S.add(q[i-1]+'>'+q[i])}));
+  aff.forEach((a,i)=>{for(let j=0;j<i;j++)add(hot,a,aff[j]);if(P[view]&&a!==view&&!aff.includes(view))add(me,a,view)});
+  const near=all().filter(p=>!p.dead&&!aff.includes(p.id)&&dx.some(a=>{const r=rel(a,p.id).r;return r>=.36})).map(p=>p.id);
+  return{aff,dx,hot,me,near}}
+const shape=(s,x,y,r,c,ex='')=>s==='M'?`<rect class="${c}" ${ex} x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}"/>`:s==='F'?`<circle class="${c}" ${ex} cx="${x}" cy="${y}" r="${r}"/>`:`<path class="${c}" ${ex} d="M${x} ${y-r*1.2}L${x+r*1.2} ${y}L${x} ${y+r*1.2}L${x-r*1.2} ${y}Z"/>`;
+const cut=(s,n)=>s.length>n?s.slice(0,n-1).trimEnd()+'…':s;
+function draw(){L=layout();if(!L)return;const T=traced(),{x,y,un}=L;let e='',h='',n='',ha='';
+  const seg=(p,u)=>u.p.length>1?`M${x[p]} ${y[p]}H${u.x}`:`M${x[p]} ${y[p]}`;
+  for(const u of un){if(u.p.length>1){const[a,b]=u.p;e+=`<path class="e" d="M${x[a]} ${y[a]}L${x[b]} ${y[b]}"/>`}
+    const top=u.p.length>1?u.y0:u.y0+82;
+    for(const c of u.c){const d=`M${u.x} ${top}V${u.by}H${x[c]}V${y[c]-R}`;e+=`<path class="e${P[c].adopted?' ad':''}" d="${d}"/>`;
+      if(T)for(const p of u.p){const k=c+'>'+p,cl=T.hot.has(k)?'h':T.me.has(k)?'h me':'';if(cl)h+=`<path class="${cl}" d="${seg(p,u)}V${u.by}H${x[c]}V${y[c]-R}"/>`}}}
+  for(const p of all()){const X=x[p.id],Y=y[p.id],c=T&&has(p.id,cond),rn=relName(view,p.id),me=p.id===view;let f='',tx='';
+    if(c&&c.st==='yes'){f=c.why?'style="fill:var(--soft);stroke:var(--hot);stroke-width:4"':'style="fill:var(--hot)"';tx=c.age??''}else if(c&&c.st==='maybe'){f='style="fill:url(#hat)"'}else if(!T&&p.conds.length)tx=p.conds.length;
+    if(me)ha=`<rect class="halo" x="${X-64}" y="${Y-36}" width="128" height="116" rx="10"/>`;
+    const yrs=p.dead?(p.born?`${p.born}, `:'')+'died'+(p.diedAge!=null?` at ${p.diedAge}`:''):p.born?`born ${p.born}`:'';
+    n+=`<g class="n${sel===p.id?' sel':''}" data-id="${p.id}" tabindex="0" role="button" aria-label="${esc(`${p.name}, ${rn}, ${yrs}${c?', '+cond+' '+ST[c.st].toLowerCase()+(c.why?', '+why(c):''):''}`)}"><title>${esc(p.name)}</title>`+
+      (T?.near.includes(p.id)?shape(p.sex,X,Y,R+6,'',`fill="var(--bg)" stroke="var(--hot)" stroke-width="2" stroke-dasharray="4 4"`):'')+
+      shape(p.sex,X,Y,R,'s',f)+(c?.st==='carrier'?`<circle cx="${X}" cy="${Y}" r="7" fill="var(--hot)"/>`:'')+
+      (p.dead?`<path d="M${X-R-8} ${Y+R+8}L${X-R*.62} ${Y+R*.62}M${X+R*.62} ${Y-R*.62}L${X+R+8} ${Y-R-8}" stroke="var(--ink)" stroke-width="2"/>`:'')+
+      (tx!==''?`<text x="${X}" y="${Y+5}" style="font-weight:700;${c&&!c.why?'fill:var(--onhot)':''}">${tx}</text>`:'')+
+      `<text class="nm" x="${X}" y="${Y+41}">${esc(cut(p.name,16))}</text><text class="r" x="${X}" y="${Y+57}">${esc(me?'Viewing as':cut(rn,20))}</text><text class="r" x="${X}" y="${Y+73}">${esc(yrs)}</text></g>`}
+  const t=$('tree'),sx=t.scrollLeft,sy=t.scrollTop;
+  t.innerHTML=`<svg width="${L.w*zoom}" height="${L.h*zoom}" viewBox="0 0 ${L.w} ${L.h}" role="group" aria-label="Family tree"><defs><pattern id="hat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--field)"/><rect width="3" height="6" fill="var(--hot)"/></pattern></defs>${ha}${e}${h}${n}</svg>`;t.scrollLeft=sx;t.scrollTop=sy;
+  const I=(f,x='')=>`<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" ${f}/>${x}</svg>`;
+  $('key').innerHTML=T?`<span>${I('fill="var(--hot)" stroke="var(--ink)"')}Diagnosed, with age</span><span>${I('fill="var(--soft)" stroke="var(--hot)" stroke-width="3"')}Diagnosed, with a likely cause</span><span>${I('fill="url(#hat)" stroke="var(--ink)"')}Suspected</span><span>${I('fill="none" stroke="var(--ink)"','<circle cx="9" cy="9" r="3" fill="var(--hot)"/>')}Carrier</span><span>${I('fill="none" stroke="var(--hot)" stroke-width="2" stroke-dasharray="3 3"')}Living parent, child or full sibling of someone diagnosed</span>`:`<span class="mut">Squares are male, circles female, diamonds not specified. A slash means deceased. The number is how many conditions are recorded.</span>`}
+function fit(center,lo){const t=$('tree');if(!L||!t.clientWidth)return;zoom=Math.min(1.1,Math.max(lo||(innerWidth<600?.8:.85),Math.min(t.clientWidth/L.w,t.clientHeight/L.h)));draw();if(center&&L.x[view]!=null){t.scrollLeft=L.x[view]*zoom-t.clientWidth/2;t.scrollTop=L.y[view]*zoom-t.clientHeight/2}}
+
+/* ---- history from one person's point of view ---- */
+function history(id){const m={};for(const p of all()){if(p.id===id)continue;const o=rel(id,p.id);if(!o.r)continue;for(const c of p.conds)(m[c.n.toLowerCase()]??={n:c.n,e:[]}).e.push({p,c,r:o.r,side:o.side,name:relName(id,p.id)})}
+  return Object.values(m).map(g=>(g.e.sort((a,b)=>b.r-a.r),g.s=g.e.reduce((t,e)=>t+e.r,0),g)).sort((a,b)=>b.s-a.s)}
+function flags(id){const F=[],H=history(id),dx=n=>(H.find(h=>h.n===n)?.e||[]).filter(e=>e.c.st==='yes'),who=e=>`${e.name} (${e.p.name}${e.c.why?', likely linked to '+WHY[e.c.why]:''})`;
+  for(const h of H){const e=h.e.filter(x=>x.c.st==='yes'),lim=EARLY[h.n];
+    if(inhOf(h.n)){const c=h.e.filter(x=>x.r>=.09);if(c.length)F.push([`${h.n} in the family`,`${c.map(who).join(', ')}. This is a single-gene condition, so genetic counseling may be relevant.`])}
+    else for(const sd of['Maternal','Paternal']){const s=e.filter(x=>x.side===sd);if(s.length>1)F.push([`${h.n}: ${s.length} relatives on the ${sd.toLowerCase()} side`,s.map(who).join(', ')+'.'])}
+    if(lim){const s=e.filter(x=>x.c.age!=null&&x.r>=.09&&x.c.age<(x.p.sex==='M'?lim[1]:x.p.sex==='F'?lim[0]:Math.min(...lim)));if(s.length)F.push([`${h.n} at a younger age`,s.map(x=>`${who(x)} at ${x.c.age}`).join(', ')+'.'])}
+    if(h.n==='Breast cancer'){const s=e.filter(x=>x.p.sex==='M');if(s.length)F.push(['Breast cancer in a male relative',s.map(who).join(', ')+'.'])}}
+  for(const[a,b]of[['Breast cancer','Ovarian cancer'],['Colorectal cancer','Uterine (endometrial) cancer']])for(const sd of['Maternal','Paternal']){const A=dx(a).filter(e=>e.side===sd),B=dx(b).filter(e=>e.side===sd);if(A.length&&B.length)F.push([`${a} and ${b.toLowerCase()} on the ${sd.toLowerCase()} side`,'These can share an inherited cause.'])}
+  return F}
+function gaps(id){const ps=all().filter(p=>p.id!==id&&rel(id,p.id).r>=.18&&!p.conds.length&&!['yes','none'].includes(p.known));return ps}
+const cAge=c=>(c.st==='yes'?'':ST[c.st]+(c.age!=null?', ':''))+(c.age!=null?`age ${c.age}`:c.st==='yes'?'age unknown':'');
+function summary(id){const p=P[id],o=[`Family health history for ${p.name}`,`Prepared ${new Date().toLocaleDateString()}`,''];
+  o.push('Own conditions: '+(p.conds.map(c=>`${c.n} (${cAge(c)}${c.why?'; '+why(c):''})`).join('; ')||'none recorded'),'','Conditions in blood relatives:');
+  const H=history(id);H.forEach(h=>{o.push('',h.n);h.e.forEach(e=>o.push(`  - ${e.name}, ${e.p.name}: ${cAge(e.c)}${e.c.why?`; ${why(e.c)}`:''}${e.p.dead?`; died${e.p.diedAge!=null?' at '+e.p.diedAge:''}${e.p.cause?' of '+e.p.cause:''}`:''}`))});if(!H.length)o.push('  None recorded');
+  const F=flags(id);if(F.length){o.push('','Worth raising with a doctor:');F.forEach(f=>o.push(`  - ${f[0]}: ${f[1]}`))}
+  const G=gaps(id);if(G.length)o.push('','No health information yet for: '+G.map(g=>`${relName(id,g.id)} (${g.name})`).join(', '));
+  o.push('','Recorded by family members, not medically verified.');return o.join('\n')}
+const own=n=>n+(/s$/i.test(n)?"'":"'s"), first=p=>p.name.split(' ')[0];
+const relRow=(p,l,r)=>`<div class="rel"><button class="txt" data-sel="${p.id}">${esc(l)}</button><span class="sm">${esc(r)}</span></div>`;
+function pane(){let h='';for(const t of['history','trace','person'])$('t-'+t).setAttribute('aria-selected',tab===t);
+  if(tab==='history'){const p=P[view],H=history(view).map(g=>({...g,e:g.e.filter(e=>degree(e.r)<=deg)})).filter(g=>g.e.length),F=flags(view),G=gaps(view),mp=2-bio(view).length;
+    h=`<section><h2>${esc(own(p.name))} family history</h2><p class="row"><button data-act="copy">Copy for a doctor</button><button data-edit="${p.id}">Edit ${esc(first(p))}</button></p></section>`+
+    `<section><h3>${esc(own(first(p)))} own conditions</h3>${p.conds.length?p.conds.map(c=>`<div class="rel"><button class="txt" data-trace="${esc(c.n)}">${esc(c.n)}</button><span class="sm">${cAge(c)}</span></div>${whyP(c)}`).join(''):'<p class="mut">None recorded.</p>'}</section>`+
+    (F.length?`<section class="flag"><h3>Worth raising with a doctor</h3>${F.map(f=>`<p><b>${esc(f[0])}</b>${esc(f[1])}</p>`).join('')}<p class="sm mut">These are patterns to ask about, not a diagnosis or a risk score. A likely cause such as smoking doesn't rule out inherited risk. See the <a href="https://www.cdc.gov/family-health-history/family-health-history-and-you/family-health-history-and-adults.html">CDC guide to family health history</a>.</p></section>`:'')+
+    `<section><h3>Conditions in blood relatives</h3><div class="row">${[[1,'First-degree'],[2,'Up to second'],[9,'All']].map(([d,t])=>`<button class="pill" data-deg="${d}" aria-pressed="${deg===d}">${t}</button>`).join('')}</div>${H.map(g=>`<div class="c"><button class="txt" data-trace="${esc(g.n)}">${esc(g.n)}</button>${g.e.map(e=>relRow(e.p,`${e.name}, ${e.p.name}`,cAge(e.c))+whyP(e.c)).join('')}</div>`).join('')||'<p class="mut">None recorded at this distance.</p>'}</section>`+
+    (G.length||mp>0?`<section><h3>Still to find out</h3>${mp>0?`<p>${p.adopted?'No biological parents are linked, so no inherited history can be shown.':mp===2?'No parents added yet.':'Only one parent added so far.'}</p>`:''}${G.map(g=>relRow(g,`${relName(view,g.id)}, ${g.name}`,g.known==='no'?'Unknown to family':'Nothing recorded')).join('')}</section>`:'')}
+  else if(tab==='trace'){if(!cond)h=`<section><h2>Trace a condition</h2><p>Pick one to light up everyone who has it and the family lines between them.</p>${inTree().map(([n,k])=>`<div class="rel"><button class="txt" data-trace="${esc(n)}">${esc(n)}</button><span class="sm">${k} ${k===1?'person':'people'}</span></div>`).join('')||'<p class="mut">No conditions recorded yet. Add some to a person first.</p>'}</section>`;
+    else{const T=traced(),i=inhOf(cond),ages=T.dx.map(a=>has(a,cond).age).filter(a=>a!=null),rows=a=>a.map(x=>[x,rel(view,x).r]).sort((m,n)=>n[1]-m[1]);
+      h=`<section><h2>${esc(cond)}</h2><p>${T.aff.length} ${T.aff.length===1?'person':'people'} in this tree${ages.length?`, youngest at ${Math.min(...ages)}`:''}.</p>${i?`<p>${INHT[i]}</p>`:''}</section>`+
+      `<section><h3>Who has it, as seen by ${esc(first(P[view]))}</h3>${rows(T.aff).map(([x])=>relRow(P[x],`${relName(view,x)}, ${P[x].name}`,cAge(has(x,cond)))+whyP(has(x,cond))).join('')}</section>`+
+      `<section><h3>Living relatives who may want to know</h3><p class="sm mut">Parents, children and full siblings of someone diagnosed or suspected, with nothing recorded for this condition themselves.</p>${rows(T.near).map(([x])=>relRow(P[x],`${relName(view,x)}, ${P[x].name}`,age(P[x])!=null?`about ${age(P[x])}`:'')).join('')||'<p>None in this tree.</p>'}</section>`+
+      (T.me.size?`<p class="sm mut">Dashed red lines show how it connects to ${esc(first(P[view]))}.</p>`:'')}}
+  else if(P[sel]){const p=P[sel],a=age(p),o=rel(view,sel),dd=[['Relation',relName(view,sel)+(view!==sel&&o.r?` (${DEG[degree(o.r)]})`:'')],['Sex at birth',w(p.sex,'Female','Male','Not specified')],['Born',p.born],[p.dead?'Died':'Age',p.dead?(p.diedAge!=null?`at ${p.diedAge}`:'yes')+(p.cause?`, ${p.cause}`:''):a!=null?`about ${a}`:''],['Ancestry',p.ancestry],['Smoking',{never:'Never',former:'Former',current:'Current'}[p.smoke]],['Alcohol',ALC[p.alcohol]],['Parents',pars(sel).map(x=>P[x].name).join(', ')+(p.adopted?' (not biological)':'')],['Notes',p.notes]].filter(d=>d[1]);
+    h=`<section><button class="txt sm" data-act="people">All people</button><h2>${esc(p.name)}</h2><p class="row"><button class="go" data-edit="${sel}">Edit</button>${sel!==view?`<button data-view="${sel}">View as ${esc(first(p))}</button>`:''}</p><dl>${dd.map(d=>`<dt>${d[0]}</dt><dd>${esc(d[1])}</dd>`).join('')}</dl></section>`+
+    `<section><h3>Conditions</h3>${p.conds.map(c=>`<div class="rel"><button class="txt" data-trace="${esc(c.n)}">${esc(c.n)}</button><span class="sm">${cAge(c)}</span></div>${whyP(c)}`).join('')||`<p class="mut">${p.known==='none'?'No known conditions.':'None recorded.'}</p>`}</section>`+
+    `<section><h3>Add a relative of ${esc(first(p))}</h3><div class="row"><button data-add="parent" ${pars(sel).length>1?'disabled':''}>Parent</button><button data-add="sibling">Sibling</button><button data-add="partner">Partner</button><button data-add="child">Child</button></div></section>`+
+    `<section><button class="txt sm" data-del="${sel}">Delete ${esc(p.name)}</button></section>`}
+  else h=`<section><h2>People</h2><p>Select anyone here or in the tree to see their record, edit it or add their relatives.</p>${all().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>relRow(p,p.name,relName(view,p.id))).join('')}</section>`;
+  $('pane').innerHTML=h}
+function inTree(){const m={};all().forEach(p=>p.conds.forEach(c=>{const k=c.n.toLowerCase();(m[k]??=[c.n,0])[1]++}));return Object.values(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}
+let drawnFor='';
+function render(){kin={};const n=all().length,ld=mode==='load';$('load').hidden=!ld||sample;$('empty').hidden=n>0||(ld&&!sample);$('app').hidden=!n;$('vlab').hidden=!n;$('undo').hidden=!undoS.length;$('more').hidden=ld&&!sample;
+  if(n){if(!P[view]){const h=location.hash.slice(1),s=LS.get('fht-view');view=P[h]?h:P[s]?s:all()[0].id}if(sel&&!P[sel])sel='';if(cond&&!inTree().some(c=>c[0].toLowerCase()===cond.toLowerCase()))cond='';
+    $('view').innerHTML=all().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}"${p.id===view?' selected':''}>${esc(p.name)}</option>`).join('');
+    $('cond').innerHTML='<option value="">None</option>'+inTree().map(([c,k])=>`<option value="${esc(c)}"${c.toLowerCase()===cond.toLowerCase()?' selected':''}>${esc(c)} (${k})</option>`).join('');$('clear').hidden=!cond;
+    pane();const k=(sample?'s':'r')+(n>0);if(drawnFor!==k){drawnFor=k;L=layout();requestAnimationFrame(()=>fit(true))}draw()}
+  else drawnFor='';
+  note()}
+let msg='';
+function note(){const t=$('note');t.hidden=false;if(sample)t.innerHTML='<span>Example family. Every name and record is made up, and nothing you change here is saved.</span><button class="txt" data-act="leave">Close the example</button>';else if(msg)t.textContent=msg;else t.hidden=true}
+let tt;function toast(s){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4500)}
+
+/* ---- saving: one document per person ---- */
+async function commit(ch,label,undoing){const before={};for(const i in ch)before[i]=P[i]||null;
+  for(const i in ch){if(ch[i]){ch[i]={...ch[i],updated:undoing?ch[i].updated:Date.now()};P[i]=ch[i]}else delete P[i]}
+  if(!undoing){undoS.push(before);if(undoS.length>30)undoS.shift()}render();toast(label);
+  if(sample)return;
+  try{if(db){for(const i in ch){const r=db.doc('people/'+i);ch[i]?await r.set(ch[i]):await r.delete()}}else if(!LS.set('fht-people',JSON.stringify(P)))throw 0}
+  catch(e){for(const i in before)before[i]?P[i]=before[i]:delete P[i];if(!undoing)undoS.pop();render();toast(e?.code==='invalid_argument'?'Not saved. You have view-only access to this tree. Ask the owner for permission to edit.':e?.code==='quota_exceeded'?'Not saved. Storage for this tree is full.':'Not saved. Check your connection and try again.')}}
+function remove(id){const ch={[id]:null},nm=P[id].name;for(const p of all())if(p.id!==id&&(p.parents.includes(id)||p.partners.includes(id)))ch[p.id]={...p,parents:p.parents.filter(x=>x!==id),partners:p.partners.filter(x=>x!==id)};sel='';commit(ch,`${nm} deleted. Use Undo to bring them back.`)}
+
+/* ---- person form ---- */
+const opts=(o,v)=>o.map(([k,t])=>`<option value="${esc(k)}"${String(v??'')===String(k)?' selected':''}>${esc(t)}</option>`).join('');
+function openForm(p,c){D=p?structuredClone(p):blank();if(!p)D.name='';ctx=c||null;q='';
+  if(ctx&&P[ctx.of]){const o=P[ctx.of];if(ctx.kind==='parent'){const e=pars(o.id)[0];D.sex=e?w(P[e].sex,'M','F','U'):'F';ctx.also=true}if(ctx.kind==='child')ctx.co=mates(o.id)[0]||'';if(ctx.kind==='sibling')ctx.share='both'}
+  form();$('dlg').showModal();$('fb').scrollTop=0;$('f-name').focus()}
+function sibsAlso(){const o=P[ctx.of],e=pars(o.id);return e.length===1?kids(e[0]).filter(k=>k.id!==o.id&&k.parents.length===1):[]}
+function form(){const o=ctx&&P[ctx.of],edit=!!P[D.id];$('dt').textContent=edit?`Edit ${P[D.id].name}`:o?`Add a ${ctx.kind} of ${o.name}`:'Add the first person';
+  let link='';if(o){if(ctx.kind==='sibling'&&pars(o.id).length===2){const[a,b]=pars(o.id);link=`<label class="fl">Shares which parents with ${esc(o.name)}?<select id="x-share" data-x="share">${opts([['both','Both parents'],[a,`Only ${P[a].name}`],[b,`Only ${P[b].name}`]],ctx.share)}</select></label>`}
+    if(ctx.kind==='sibling'&&!pars(o.id).length)link=`<p class="mut">Placeholder parents will be added so the two are linked. You can fill them in later.</p>`;
+    if(ctx.kind==='child')link=`<label class="fl">Other parent<select id="x-co" data-x="co">${opts([...mates(o.id).map(m=>[m,P[m].name]),['','Not recorded']],ctx.co)}</select></label>`;
+    if(ctx.kind==='parent'&&sibsAlso().length)link=`<label class="ck"><input type="checkbox" id="x-also" data-x="also"${ctx.also?' checked':''}>Also the parent of ${esc(sibsAlso().map(s=>s.name).join(', '))}</label>`}
+  const T=(k,l,t='text',x='')=>`<label>${l}<input id="f-${k}" data-f="${k}" type="${t}" value="${esc(D[k])}" autocomplete="off" ${x}></label>`,S=(k,l,o)=>`<label>${l}<select id="f-${k}" data-f="${k}">${opts(o,D[k])}</select></label>`,yr='inputmode="numeric" maxlength="4"';
+  const no=new Set([D.id]);(function go(i){kids(i).forEach(k=>{if(!no.has(k.id)){no.add(k.id);go(k.id)}})})(D.id);const pick=[['','Not recorded'],...all().filter(p=>!no.has(p.id)).map(p=>[p.id,p.name])];
+  $('fb').innerHTML=link+`<div class="g"><div class="wide g" style="grid-template-columns:minmax(0,1fr)">${T('name','Name')}</div>${S('sex','Sex at birth',[['F','Female'],['M','Male'],['U','Not specified']])}${T('born','Birth year','text',yr)}<label class="ck wide"><input type="checkbox" id="f-dead" data-f="dead"${D.dead?' checked':''}>Deceased</label><div class="g wide" id="dd"${D.dead?'':' hidden'}>${T('diedAge','Age at death','text',yr)}${T('cause','Cause of death')}</div></div>`+
+  `<section><h3>Conditions</h3><div id="cr"></div><label class="fl" style="margin-top:10px">Find or add a condition<input id="f-q" autocomplete="off" placeholder="Type to search, or name one not listed"></label><div id="cl"></div></section>`+
+  `<section><h3 style="margin-bottom:10px">Other details</h3><div class="g">${S('known','How much is known',[['','Not checked yet'],['yes','History is known'],['none','Known, no conditions'],['part','Partly known'],['no','Unknown to family']])}${S('smoke','Smoking',[['','Not recorded'],['never','Never'],['former','Former'],['current','Current']])}${S('alcohol','Alcohol',[['','Not recorded'],...Object.entries(ALC)])}${T('ancestry','Ancestry','text','placeholder="Some conditions are more common in some groups"')}<label class="wide">Notes<textarea id="f-notes" data-f="notes" rows="3" placeholder="Genetic test results, surgeries, medicines, exposures">${esc(D.notes)}</textarea></label></div></section>`+
+  `<section><h3 style="margin-bottom:10px">Family links</h3><div class="g">${edit?`<label>Parent<select id="f-p0" data-p="0">${opts(pick,D.parents[0])}</select></label><label>Other parent<select id="f-p1" data-p="1">${opts(pick,D.parents[1])}</select></label>`:''}<label class="ck wide"><input type="checkbox" id="f-adopted" data-f="adopted"${D.adopted?' checked':''}>Not biologically related to the parents shown (adopted, step or donor). Their history won't count as inherited.</label></div></section>`;
+  $('ferr').textContent='';conds();chips()}
+function conds(){$('cr').innerHTML=D.conds.map((c,i)=>`<div class="cr"><b>${esc(c.n)}</b><input id="c-age${i}" data-ci="${i}" data-k="age" inputmode="numeric" maxlength="3" value="${c.age??''}" placeholder="Age" aria-label="Age at diagnosis of ${esc(c.n)}"><select id="c-st${i}" data-ci="${i}" data-k="st" aria-label="Status of ${esc(c.n)}">${opts(Object.entries(ST),c.st)}</select><button type="button" data-rm="${i}" aria-label="Remove ${esc(c.n)}" style="padding:0">×</button><div class="wy"><label for="c-why${i}">Likely cause</label><select id="c-why${i}" data-ci="${i}" data-k="why">${opts([['','None noted'],...Object.entries(WHY).map(([k,t])=>[k,t[0].toUpperCase()+t.slice(1)])],c.why)}</select>${c.why?`<input id="c-ctx${i}" data-ci="${i}" data-k="ctx" maxlength="200" value="${esc(c.ctx)}" placeholder="Context, such as a pack a day for 30 years" aria-label="Context for ${esc(c.n)}">`:hint(D,c).map(k=>`<button type="button" class="pill" data-why="${k}" data-i="${i}">Link to ${k}</button>`).join('')}</div></div>`).join('')||'<p class="mut">None added. Pick from the list below.</p>'}
+function chips(){const s=q.trim().toLowerCase(),on=new Set(D.conds.map(c=>c.n.toLowerCase()));let hit=false;
+  const extra=inTree().map(c=>c[0]).filter(n=>!CATS.some(c=>c[1].includes(n))),cs=extra.length?[...CATS,['Added by your family',extra]]:CATS;
+  const h=cs.map(([t,l])=>{const m=l.filter(n=>!s||n.toLowerCase().includes(s)||t.toLowerCase().includes(s));if(l.some(n=>n.toLowerCase()===s))hit=true;return m.length?`<p class="sm mut">${t}</p><div class="cat">${m.map(n=>`<button type="button" class="pill" data-c="${esc(n)}" aria-pressed="${on.has(n.toLowerCase())}">${esc(n)}</button>`).join('')}</div>`:''}).join('');
+  $('cl').innerHTML=`<div style="margin-top:10px">${s&&!hit?`<p style="margin-bottom:10px"><button type="button" data-c="${esc(q.trim().slice(0,80))}">Add “${esc(q.trim())}”</button></p>`:''}${h}</div>`}
+function saveForm(){D.name=D.name.trim();if(!D.name){$('ferr').textContent='Enter a name.';$('f-name').focus();return}
+  if(D.born!=null&&(D.born<1700||D.born>NOW)){$('ferr').textContent='Check the birth year.';$('f-born').focus();return}
+  if(!D.dead){D.diedAge=null;D.cause=''}D.parents=[...new Set(D.parents.filter(x=>P[x]))];
+  const ch={},o=ctx&&P[ctx.of],put=(i,f)=>ch[i]={...(ch[i]||P[i]),...f};
+  if(o){if(ctx.kind==='parent'){for(const k of[o,...(ctx.also?sibsAlso():[])])put(k.id,{parents:[...pars(k.id),D.id]})}
+    if(ctx.kind==='partner')D.partners=[o.id];
+    if(ctx.kind==='child')D.parents=[o.id,ctx.co].filter(x=>P[x]);
+    if(ctx.kind==='sibling'){let ps=pars(o.id);if(!ps.length){const m={...blank(),name:`${own(first(o))} mother`,sex:'F'},f={...blank(),name:`${own(first(o))} father`,sex:'M'};f.created++;ch[m.id]=m;ch[f.id]=f;ps=[f.id,m.id];put(o.id,{parents:ps})}else if(ps.length===2&&ctx.share!=='both')ps=ps.filter(x=>x===ctx.share);D.parents=ps}}
+  ch[D.id]=norm(D.id,D);const nw=!P[D.id],nm=D.name;sel=D.id;tab='person';if(nw&&!all().length)view=D.id;$('dlg').close();D=null;commit(ch,nw?`${nm} added.`:`${nm} saved.`)}
+
+/* ---- backup ---- */
+async function doExport(){const data=JSON.stringify({app:'family-health-tree',v:1,people:all()},null,1),filename='family-health-tree.json';
+  if(window.claude?.use){const d=await claude.use('downloads');if(d){try{await d.save({filename,data});toast('Backup saved.')}catch{toast('Backup was not saved.')}return}copyBox(data)}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}}
+function copyBox(t){$('cptxt').value=t;$('cp').showModal();$('cptxt').select()}
+async function doImport(f){try{const j=JSON.parse(await f.text()),ch={};if(!Array.isArray(j.people))throw 0;for(const o of j.people)if(okId(o?.id)&&(!P[o.id]||P[o.id].updated<(+o.updated||0)))ch[o.id]=norm(o.id,o);const n=Object.keys(ch).length;if(!n){toast('This tree is already up to date with that file.');return}await commit(ch,`${n} ${n===1?'record':'records'} loaded.`)}catch{toast('That file is not a family health tree backup.')}}
+
+/* ---- example ---- */
+function example(){let t=0;const p=(id,name,sex,born,parents,conds=[],x={})=>norm(id,{name,sex,born,parents,conds:conds.map(([n,age,st,why,ctx])=>({n,age,st,why,ctx})),created:++t,known:conds.length?'yes':'',...x}),C='Coronary heart disease or heart attack',B='Breast cancer',T='Type 2 diabetes';
+  const l=[p('nora','Nora Hale','F',1988,['tom','elena'],[['Migraine',19]]),p('tom','Thomas Hale','M',1958,['walt','irene'],[[C,53],['High cholesterol',40]],{smoke:'former'}),p('elena','Elena Ortega','F',1962,['sam','rosa'],[[B,44]]),p('ben','Ben Hale','M',1991,['tom','elena'],[],{known:'none'}),
+  p('walt','Walter Hale','M',1931,[],[[C,52],['Lung cancer',66,'yes','smoking','a pack a day for 40 years']],{dead:true,diedAge:68,cause:'heart attack',smoke:'current'}),p('irene','Irene Hale','F',1934,[],[["Alzheimer's or other dementia",79]],{dead:true,diedAge:88}),p('sam','Samuel Ortega','M',1936,[],[[T,60],['High blood pressure',55],['Liver disease or cirrhosis',72,'yes','alcohol']],{alcohol:'past',dead:true,diedAge:81,cause:'stroke'}),p('rosa','Rosa Ortega','F',1938,[],[['Ovarian cancer',52],['BRCA1 or BRCA2 variant',null,'maybe']],{dead:true,diedAge:54,cause:'ovarian cancer'}),
+  p('diane','Diane Webb','F',1961,['walt','irene'],[['High blood pressure',50]]),p('marco','Marco Ortega','M',1965,['sam','rosa'],[[T,49],['BRCA1 or BRCA2 variant',null,'yes']]),p('lucia','Lucia Ortega','F',1969,['sam','rosa'],[[B,47],['BRCA1 or BRCA2 variant',48]]),p('priya','Priya Nair','F',1967,[],[['Thyroid disease',38]]),p('maya','Maya Ortega','F',1996,['marco','priya'],[['Asthma',7]]),p('leo','Leo Ortega','M',1999,['marco','priya']),
+  p('paul','Paul Webb','M',1959,[],[],{known:'no'}),p('kate','Kate Webb','F',1990,['paul','diane'],[['High cholesterol',33]]),p('dan','Daniel Kim','M',1986,['joon','grace'],[],{partners:['nora'],known:'none'}),p('joon','Joon Kim','M',1955,[],[['Colorectal cancer',48]]),p('grace','Grace Kim','F',1957,[],[['Glaucoma',60]]),p('ivy','Ivy Kim','F',2017,['dan','nora'],[['Severe allergies',2]])];
+  real=P;P=Object.fromEntries(l.map(o=>[o.id,o]));sample=true;undoS=[];view='nora';cond=B;sel='';tab='history';render()}
+function leave(){sample=false;P=real;undoS=[];view='';cond='';sel='';render()}
+function setView(i){view=i;if(!sample){LS.set('fht-view',i);location.hash=i}sel='';tab='history';render();$('side').scrollTop=0}
+
+/* ---- events ---- */
+const A={first:()=>openForm(),example,leave,undo(){const b=undoS.pop();if(b)commit(b,'Undone.',true)},export:doExport,importpick:()=>$('file').click(),untrace(){cond='';render()},zin(){zoom=Math.min(2,zoom*1.2);draw()},zout(){zoom=Math.max(.25,zoom/1.2);draw()},fit(){fit(true,.25)},people(){sel='';render()},cancel(){D=null;$('dlg').close()},cpclose(){$('cp').close()},
+  async copy(){const t=summary(view);try{await navigator.clipboard.writeText(t);toast('Summary copied.')}catch{copyBox(t)}}};
+let moved=0;
+document.addEventListener('click',e=>{const n=e.target.closest('.n');if(n){if(moved>5)return;pickP(n.dataset.id);return}
+  const b=e.target.closest('button');if(!e.target.closest('#more')||b)$('more').open=false;if(!b)return;const d=b.dataset;
+  if(d.act)A[d.act]();else if(d.tab){tab=d.tab;if(tab==='person')sel='';render()}else if(d.sel)pickP(d.sel);else if(d.trace){cond=d.trace;tab='trace';render()}else if(d.view)setView(d.view);else if(d.edit)openForm(P[d.edit]);else if(d.add)openForm(null,{kind:d.add,of:sel});else if(d.del)remove(d.del);else if(d.deg){deg=+d.deg;render()}
+  else if(d.why){D.conds[+d.i].why=d.why;conds();$('c-ctx'+d.i).focus();snap()}
+  else if(d.rm){D.conds.splice(+d.rm,1);conds();chips();snap()}else if(d.c){const i=D.conds.findIndex(c=>c.n.toLowerCase()===d.c.toLowerCase());i<0?D.conds.push({n:d.c,age:null,st:'yes',why:'',ctx:''}):D.conds.splice(i,1);if(q){q='';$('f-q').value=''}conds();chips();snap()}});
+function pickP(i){sel=i;tab='person';render();if(matchMedia('(max-width:860px)').matches)$('side').scrollIntoView({block:'start'})}
+$('tree').addEventListener('keydown',e=>{const n=e.target.closest('.n');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickP(n.dataset.id)}});
+let dr=null;$('tree').addEventListener('pointerdown',e=>{moved=0;if(e.pointerType==='mouse'&&e.button===0)dr=[e.clientX,e.clientY,$('tree').scrollLeft,$('tree').scrollTop]});
+addEventListener('pointermove',e=>{if(!dr)return;const x=e.clientX-dr[0],y=e.clientY-dr[1];moved=Math.max(moved,Math.hypot(x,y));if(moved>5){$('tree').classList.add('drag');$('tree').scrollLeft=dr[2]-x;$('tree').scrollTop=dr[3]-y}});
+addEventListener('pointerup',()=>{dr=null;$('tree').classList.remove('drag')});
+$('tree').addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoom=Math.min(2,Math.max(.25,zoom*(e.deltaY<0?1.08:.92)));draw()}},{passive:false});
+$('view').addEventListener('change',e=>setView(e.target.value));
+$('cond').addEventListener('change',e=>{cond=e.target.value;tab=cond?'trace':'history';render()});
+$('file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f){if(sample)leave();doImport(f)}});
+const snap=()=>window.claude?.hot?.snapshot?.(()=>({D,ctx,q,sample,view,cond}));
+$('form').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!D)return;
+  if(d.f){D[d.f]=t.type==='checkbox'?t.checked:['born','diedAge'].includes(d.f)?num(t.value):t.value;if(d.f==='smoke'||d.f==='alcohol')conds();if(d.f==='dead')$('dd').hidden=!D.dead}
+  else if(d.x)ctx[d.x]=t.type==='checkbox'?t.checked:t.value;else if(d.p)D.parents[+d.p]=t.value;else if(d.ci)D.conds[+d.ci][d.k]=d.k==='age'?num(t.value):t.value,d.k==='why'&&(t.value||(D.conds[+d.ci].ctx=''),conds(),$(t.id).focus());else if(t.id==='f-q'){q=t.value;chips()}snap()});
+$('form').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='f-q'){e.preventDefault();$('cl').querySelector('button')?.click()}});
+$('form').addEventListener('submit',e=>{e.preventDefault();saveForm()});
+$('dlg').addEventListener('cancel',()=>{D=null});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(!sample&&P[h]&&h!==view){view=h;render()}});
+
+/* ---- start ---- */
+function local(m){mode='local';msg=m;try{const o=JSON.parse(LS.get('fht-people')||'{}'),n={};for(const i in o)if(okId(i))n[i]=norm(i,o[i]);if(sample)real=n;else P=n}catch{}render()}
+async function boot(s){if(s?.sample)example();else render();if(s?.view)view=s.view;
+  const go=()=>{if(s?.D){openForm(s.D,s.ctx);s=null}};if(sample)go();
+  if(!window.claude?.use){local('Saved in this browser only. Use Share and back up to move the tree to another device or person.');go();return}
+  const slow=setTimeout(()=>{if(mode==='load'){$('load').textContent="Still trying to reach the saved tree. Check your connection, or that you're signed in."}},10000);
+  try{db=await claude.use('db')}catch{db=null}
+  if(!db){clearTimeout(slow);local("Shared saving isn't available here, so changes stay in this browser. Sign in to Claude to open the shared tree.");go();return}
+  db.collection('people').onSnapshot(q=>{if(q.metadata.fromCache&&q.empty&&mode==='load')return;clearTimeout(slow);mode='db';msg='';const n={};q.docs.forEach(d=>{if(okId(d.id))n[d.id]=norm(d.id,d.data())});if(sample)real=n;else P=n;render();go()},
+    e=>{clearTimeout(slow);msg='The connection to the saved tree was lost. Reload the page before making changes.';if(mode==='load'){$('load').textContent=msg;msg=''}note()})}
+let rz;const treeRO=new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{if(L&&!$('app').hidden)fit(true)},150)});treeRO.observe($('left'));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>

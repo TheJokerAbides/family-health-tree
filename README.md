@@ -1,0 +1,15 @@
+# Family health tree
+
+Map a family's medical history, trace a condition through it, and switch to any person's point of view.
+
+Live site: https://thejokerabides.github.io/family-health-tree/
+
+Everything is in `index.html`; there is no build step.
+
+## Your data
+
+- What you enter is saved only in your own browser. It is not sent to GitHub.
+- To move or share a tree, use **Share and back up** to save a file, then load it in another browser. Loading merges by person and keeps the most recently edited record.
+- Backup files are not encrypted. Don't commit them to this repository.
+
+This is a record-keeping tool, not medical advice.

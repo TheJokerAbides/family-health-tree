@@ -1,0 +1,31 @@
+// Family Tree access rules. Paste inside the existing
+//   match /databases/{database}/documents { ... }
+// block, next to the rules for wines and rounds. Do not replace those.
+
+match /familyTrees/{tree} {
+  function signedIn() {
+    return request.auth != null && request.auth.token.email_verified == true;
+  }
+  function canEdit(t) {
+    return signedIn() && (t.ownerId == request.auth.uid
+      || request.auth.token.email.lower() in t.editors);
+  }
+  function canView(t) {
+    return canEdit(t)
+      || (signedIn() && request.auth.token.email.lower() in t.viewers);
+  }
+
+  allow read: if canView(resource.data);
+  allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid;
+  allow update: if signedIn() && resource.data.ownerId == request.auth.uid
+    && request.resource.data.ownerId == request.auth.uid;
+  allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+
+  match /people/{person} {
+    function parentTree() {
+      return get(/databases/$(database)/documents/familyTrees/$(tree)).data;
+    }
+    allow read: if canView(parentTree());
+    allow write: if canEdit(parentTree());
+  }
+}

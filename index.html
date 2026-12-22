@@ -55,6 +55,7 @@ header summary::-webkit-details-marker{display:none}
       <button data-act="importpick">Load a backup file</button>
       <p class="sm mut">Loading a file merges it with this tree. For each person, the most recently edited record is kept.</p>
     </div></details>
+  <button id="acct" data-act="account" hidden>Sign in</button>
   <button id="mode" data-act="mode" aria-label="Switch to dark mode"></button>
 </header>
 <div id="note" role="status" hidden></div>
@@ -104,6 +105,7 @@ dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px}d
     <h2>Map what runs in your family</h2>
     <p>Start with one person and their health history, then add relatives around them. Trace any condition through the tree, and switch to anyone's point of view to see their side of it.</p>
     <p class="row"><button class="go" data-act="first">Add the first person</button><button data-act="example">Open an example family</button></p>
+    <p id="esign" hidden>Already have a tree, or been invited to one? <button class="txt" data-act="account">Sign in with Google</button></p>
     <button class="txt" data-act="importpick">Load a backup file</button>
   </div>
   <svg viewBox="0 0 520 400" aria-hidden="true"><g fill="none" stroke="var(--line)" stroke-width="4"><path d="M120 70H260M190 70V165M90 165H290M90 165V200M290 165V200M290 225H420M355 225V310M270 310H440M270 310V340M440 310V340"/></g><path d="M260 70H190V165H290V225H355V310H440V350" fill="none" stroke="var(--hot)" stroke-width="7" stroke-linejoin="round"/><g fill="var(--bg)" stroke="var(--mut)" stroke-width="4"><rect x="70" y="45" width="50" height="50" rx="13"/><rect x="65" y="200" width="50" height="50" rx="13"/><rect x="400" y="200" width="50" height="50" rx="13"/><rect x="245" y="335" width="50" height="50" rx="13"/></g><g fill="var(--hot)" stroke="var(--mut)" stroke-width="4"><circle cx="270" cy="70" r="27"/><circle cx="290" cy="225" r="27"/></g><circle cx="440" cy="360" r="27" fill="var(--bg)" stroke="var(--pri)" stroke-width="5"/><path d="M58 107 132 33M239 101 301 39" stroke="var(--mut)" stroke-width="4"/></svg>
@@ -130,6 +132,8 @@ dialog .top{border-bottom:1px solid var(--rule)}dialog .top h2{font-size:21px}di
 .wide{grid-column:1/-1}label.ck{display:flex;gap:10px;align-items:center;font-weight:400;min-height:44px}
 .cr{display:grid;grid-template-columns:minmax(0,1fr) 92px 150px 44px;gap:8px;align-items:center;border-top:1px solid var(--rule);padding:8px 0}
 .wy{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.wy select{width:auto;flex:0 1 230px}.wy input{flex:1 1 220px}
+.sh{display:grid;grid-template-columns:minmax(0,1fr) 130px 44px;gap:8px;align-items:center}.sh span{overflow-wrap:anywhere}
+@media(max-width:480px){.sh{grid-template-columns:minmax(0,1fr) 44px}.sh span{grid-column:1/-1}}
 .cat{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
 @media(max-width:560px){.cr{grid-template-columns:84px minmax(0,1fr) 44px}.cr b{grid-column:1/-1}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:500;z-index:30;max-width:calc(100vw - 32px)}
@@ -138,6 +142,7 @@ dialog .top{border-bottom:1px solid var(--rule)}dialog .top h2{font-size:21px}di
 <dialog id="cp" aria-labelledby="cpt"><div style="padding:20px;display:grid;gap:12px"><h3 id="cpt">Copy this text</h3><textarea id="cptxt" rows="12" readonly aria-label="Text to copy"></textarea><button data-act="cpclose">Close</button></div></dialog>
 <dialog id="cn" aria-labelledby="cnt"><form id="cnf" novalidate><div class="top"><h2 id="cnt">Connect a family</h2></div><div id="cnbody" style="overflow:auto;padding:18px 20px;display:grid;gap:20px"></div><div class="end"><p id="cnerr" role="alert" style="margin-right:auto;flex:1 1 220px;color:var(--hot);font-weight:600"></p><button type="button" data-act="cnclose">Cancel</button><button class="go">Connect</button></div></form></dialog>
 <input type="file" id="cfile" accept=".json,application/json" hidden aria-label="Other family's backup file">
+<dialog id="ac" aria-labelledby="act"><form id="acf" novalidate><div class="top"><h2 id="act" style="margin-right:auto">Account and sharing</h2><button type="button" data-act="acclose">Close</button></div><div id="acbody" style="overflow:auto;padding:18px 20px;display:grid;gap:24px"></div></form></dialog>
 <dialog id="ex" aria-labelledby="ext"><div class="top"><h2 id="ext" style="margin-right:auto">Export</h2><button data-act="exclose">Close</button></div>
 <div style="padding:20px;display:grid;gap:26px">
 <section style="display:grid;gap:10px"><h3>Family tree</h3><p id="ex-tree" class="mut"></p><p class="row"><button class="go" data-act="treepdf">Save as PDF</button><button data-act="treepng">Save as image</button></p></section>
@@ -171,6 +176,7 @@ const TIE={married:'Married',partner:'Partners',former:'No longer together'};
 const ST={yes:'Diagnosed',maybe:'Suspected',carrier:'Carrier only'};
 
 /* ---- state ---- */
+const F={ok:false,user:null,fams:[],fam:null,err:'',run:0,off:[],offP:null};
 let P={},real={},mode='load',db=null,sample=false,view='',cond='',sel='',tab='history',deg=9,zoom=1,undoS=[],D=null,ctx=null,q='',busy=false;
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}};
 const num=v=>{const n=parseInt(v,10);return Number.isFinite(n)&&n>=0&&n<2200?n:null}, str=(v,m=400)=>typeof v==='string'?v.slice(0,m):'';
@@ -334,29 +340,32 @@ function pane(){let h='';for(const t of['history','trace','person'])$('t-'+t).se
   $('pane').innerHTML=h}
 function inTree(){const m={};all().forEach(p=>p.conds.forEach(c=>{const k=c.n.toLowerCase();(m[k]??=[c.n,0])[1]++}));return Object.values(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}
 let drawnFor='';
-function render(){kin={};const n=all().length,ld=mode==='load';$('load').hidden=!ld||sample;$('empty').hidden=n>0||(ld&&!sample);$('app').hidden=!n;$('vlab').hidden=!n;$('undo').hidden=!undoS.length;$('exb').hidden=$('cnb').hidden=!n;$('more').hidden=ld&&!sample;
+function render(){kin={};const n=all().length,ld=mode==='load';$('load').hidden=!ld||sample;$('empty').hidden=n>0||(ld&&!sample);$('app').hidden=!n;$('vlab').hidden=!n;$('undo').hidden=!undoS.length;$('exb').hidden=$('cnb').hidden=!n;$('acct').hidden=!F.ok;$('acct').textContent=F.user?'Account':'Sign in';$('esign').hidden=!F.ok||!!F.user;$('more').hidden=ld&&!sample;
   if(n){if(!P[view]){const h=location.hash.slice(1),s=LS.get('fht-view');view=P[h]?h:P[s]?s:all()[0].id}if(sel&&!P[sel])sel='';if(cond&&!inTree().some(c=>c[0].toLowerCase()===cond.toLowerCase()))cond='';
     $('view').innerHTML=all().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}"${p.id===view?' selected':''}>${esc(p.name)}</option>`).join('');
     $('cond').innerHTML='<option value="">None</option>'+inTree().map(([c,k])=>`<option value="${esc(c)}"${c.toLowerCase()===cond.toLowerCase()?' selected':''}>${esc(c)} (${k})</option>`).join('');$('clear').hidden=!cond;
     pane();const k=(sample?'s':'r')+(n>0);if(drawnFor!==k){drawnFor=k;L=layout();requestAnimationFrame(()=>fit(true))}draw()}
-  else drawnFor='';
+  else{drawnFor='';L=null;for(const i of['tree','pane','view','cond','ex-who'])$(i).textContent=''}
   note()}
 let msg='';
-function note(){const t=$('note');t.hidden=false;if(sample)t.innerHTML='<span>Example family. Every name and record is made up, and nothing you change here is saved.</span><button class="txt" data-act="leave">Close the example</button>';else if(msg)t.textContent=msg;else t.hidden=true}
+function note(){const t=$('note');t.hidden=false;if(sample)t.innerHTML='<span>Example family. Every name and record is made up, and nothing you change here is saved.</span><button class="txt" data-act="leave">Close the example</button>';else{const m=cloudNote()||(msg?[msg]:null);if(m)t.innerHTML=`<span>${esc(m[0])}</span>${m[1]?`<button class="txt" data-act="${m[1]}">${esc(m[2])}</button>`:''}`;else t.hidden=true}}
 let tt;function toast(s){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4500)}
 
 /* ---- saving: one document per person ---- */
-async function commit(ch,label,undoing){const before={};for(const i in ch)before[i]=P[i]||null;
+async function commit(ch,label,undoing){if(!sample&&role()==='viewer'){render();toast('Not saved. This tree is shared with you as view only.');return}
+  const before={};for(const i in ch)before[i]=P[i]||null;
   for(const i in ch){if(ch[i]){ch[i]={...ch[i],updated:undoing?ch[i].updated:Date.now()};P[i]=ch[i]}else delete P[i]}
   if(!undoing){undoS.push(before);if(undoS.length>30)undoS.shift()}render();toast(label);
   if(sample)return;
-  try{if(db){for(const i in ch){const r=db.doc('people/'+i);ch[i]?await r.set(ch[i]):await r.delete()}}else if(!LS.set('fht-people',JSON.stringify(P)))throw 0}
-  catch(e){for(const i in before)before[i]?P[i]=before[i]:delete P[i];if(!undoing)undoS.pop();render();toast(e?.code==='invalid_argument'?'Not saved. You have view-only access to this tree. Ask the owner for permission to edit.':e?.code==='quota_exceeded'?'Not saved. Storage for this tree is full.':'Not saved. Check your connection and try again.')}}
-function remove(id){const ch={[id]:null},nm=P[id].name;for(const p of all())if(p.id!==id&&(p.parents.includes(id)||p.partners.includes(id)))ch[p.id]={...p,parents:p.parents.filter(x=>x!==id),partners:p.partners.filter(x=>x!==id),ties:Object.fromEntries(Object.entries(p.ties).filter(t=>t[0]!==id))};sel='';commit(ch,`${nm} deleted. Use Undo to bring them back.`)}
+  try{if(F.user&&(mode==='fb'||(!F.err&&!Object.keys(readLocal()).length))){const id=F.fam||await(F.making??=createTree());F.making=null;await cloudSave(id,ch)}
+    else if(db){for(const i in ch){const r=db.doc('people/'+i);ch[i]?await r.set(ch[i]):await r.delete()}}else if(!LS.set('fht-people',JSON.stringify(P)))throw 0}
+  catch(e){F.making=null;for(const i in before)before[i]?P[i]=before[i]:delete P[i];if(!undoing)undoS.pop();render();toast(e?.code==='permission-denied'?"Not saved. You don't have permission to change this tree.":e?.code==='invalid_argument'?'Not saved. You have view-only access to this tree. Ask the owner for permission to edit.':e?.code==='quota_exceeded'?'Not saved. Storage for this tree is full.':'Not saved. Check your connection and try again.')}}
+const ro=()=>!sample&&role()==='viewer'&&(toast('This tree is shared with you as view only.'),true);
+function remove(id){if(ro())return;const ch={[id]:null},nm=P[id].name;for(const p of all())if(p.id!==id&&(p.parents.includes(id)||p.partners.includes(id)))ch[p.id]={...p,parents:p.parents.filter(x=>x!==id),partners:p.partners.filter(x=>x!==id),ties:Object.fromEntries(Object.entries(p.ties).filter(t=>t[0]!==id))};sel='';commit(ch,`${nm} deleted. Use Undo to bring them back.`)}
 
 /* ---- person form ---- */
 const opts=(o,v)=>o.map(([k,t])=>`<option value="${esc(k)}"${String(v??'')===String(k)?' selected':''}>${esc(t)}</option>`).join('');
-function openForm(p,c){D=p?structuredClone(p):blank();D.mt=p?mates(p.id).map(i=>({id:i,st:tie(p.id,i),ex:P[i].partners.includes(p.id)||p.partners.includes(i),kid:kids(p.id).some(k=>k.parents.includes(i))})):[];if(!p)D.name='';ctx=c||null;q='';
+function openForm(p,c){if(ro())return;D=p?structuredClone(p):blank();D.mt=p?mates(p.id).map(i=>({id:i,st:tie(p.id,i),ex:P[i].partners.includes(p.id)||p.partners.includes(i),kid:kids(p.id).some(k=>k.parents.includes(i))})):[];if(!p)D.name='';ctx=c||null;q='';
   if(ctx&&P[ctx.of]){const o=P[ctx.of];if(ctx.kind==='parent'){const e=pars(o.id)[0];D.sex=e?w(P[e].sex,'M','F','U'):'F';ctx.also=true}if(ctx.kind==='child')ctx.co=mates(o.id)[0]||'';if(ctx.kind==='sibling')ctx.share='both';if(ctx.kind==='partner')ctx.st='married'}
   form();$('dlg').showModal();$('fb').scrollTop=0;$('f-name').focus()}
 function sibsAlso(){const o=P[ctx.of],e=pars(o.id);return e.length===1?kids(e[0]).filter(k=>k.id!==o.id&&k.parents.length===1):[]}
@@ -398,7 +407,7 @@ function saveForm(){D.name=D.name.trim();if(!D.name){$('ferr').textContent='Ente
 let C=null;
 const KIND=[['married','is married to'],['partner','is the partner of'],['former','is the former partner of'],['parent','is a parent of'],['child','is a child of'],['same','is the same person as']];
 const lab=p=>p.name+(p.born?` (born ${p.born})`:''),byName=o=>Object.values(o).sort((a,b)=>a.name.localeCompare(b.name));
-function openConnect(){const a=(D&&ctx?.of)||(P[sel]?sel:view),kind=ctx?.kind==='partner'&&D?ctx.st:'married';if($('dlg').open){D=null;$('dlg').close()}
+function openConnect(){if(ro())return;const a=(D&&ctx?.of)||(P[sel]?sel:view),kind=ctx?.kind==='partner'&&D?ctx.st:'married';if($('dlg').open){D=null;$('dlg').close()}
   const other=families().find(f=>!f.includes(a));C={src:'here',a,kind,b:other?other[0]:'',inc:{},file:'',same:[]};$('cnerr').textContent='';cnDraw();$('cn').showModal()}
 function cnDraw(){const file=C.src==='file',pool=file?C.inc:P,n=Object.keys(C.inc).length,ready=!file||n;
   $('cnbody').innerHTML=`<div class="fl" role="radiogroup" aria-label="Where the other family is">Where is the other family?<label class="ck"><input type="radio" name="src" id="s-here" value="here"${file?'':' checked'}>Already in this tree</label><label class="ck"><input type="radio" name="src" id="s-file" value="file"${file?' checked':''}>In their own backup file</label></div>`+
@@ -486,13 +495,14 @@ function leave(){sample=false;P=real;undoS=[];view='';cond='';sel='';render()}
 function setView(i){view=i;if(!sample){LS.set('fht-view',i);location.hash=i}sel='';tab='history';render();$('side').scrollTop=0}
 
 /* ---- events ---- */
-const A={first:()=>openForm(),example,leave,undo(){const b=undoS.pop();if(b)commit(b,'Undone.',true)},export:doExport,importpick:()=>$('file').click(),untrace(){cond='';render()},zin(){zoom=Math.min(2,zoom*1.2);draw()},zout(){zoom=Math.max(.25,zoom/1.2);draw()},fit(){fit(true,.25)},people(){sel='';render()},cancel(){D=null;$('dlg').close()},mode:flipMode,connect:openConnect,cnclose(){C=null;$('cn').close()},cnpick:()=>$('cfile').click(),exopen(){const id=P[sel]?sel:view;$('ex-who').innerHTML=all().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}"${p.id===id?' selected':''}>${esc(p.name)}</option>`).join('');$('ex-tree').textContent=`The whole tree, seen from ${own(P[view].name)} point of view${cond?`, tracing ${cond}`:''}.`;$('ex').showModal()},exclose(){$('ex').close()},treepng:()=>runExport('treepng'),treepdf:()=>runExport('treepdf'),histpdf:()=>runExport('histpdf'),histtxt:()=>runExport('histtxt'),cpclose(){$('cp').close()},
+const A={first:()=>openForm(),example,leave,undo(){const b=undoS.pop();if(b)commit(b,'Undone.',true)},export:doExport,importpick:()=>$('file').click(),untrace(){cond='';render()},zin(){zoom=Math.min(2,zoom*1.2);draw()},zout(){zoom=Math.max(.25,zoom/1.2);draw()},fit(){fit(true,.25)},people(){sel='';render()},cancel(){D=null;$('dlg').close()},mode:flipMode,account(){acDel=false;acMsg='';$('ac').showModal();acDraw()},acclose(){$('ac').close()},signin:signIn,signout(){$('ac').close();fa.signOut(auth)},movelocal:moveLocal,deltree:delTree,async copylink(){const u=location.origin+location.pathname;try{await navigator.clipboard.writeText(u);toast('Link copied.');acMsg=''}catch{acMsg=u}acDraw()},connect:openConnect,cnclose(){C=null;$('cn').close()},cnpick:()=>$('cfile').click(),exopen(){const id=P[sel]?sel:view;$('ex-who').innerHTML=all().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}"${p.id===id?' selected':''}>${esc(p.name)}</option>`).join('');$('ex-tree').textContent=`The whole tree, seen from ${own(P[view].name)} point of view${cond?`, tracing ${cond}`:''}.`;$('ex').showModal()},exclose(){$('ex').close()},treepng:()=>runExport('treepng'),treepdf:()=>runExport('treepdf'),histpdf:()=>runExport('histpdf'),histtxt:()=>runExport('histtxt'),cpclose(){$('cp').close()},
   async copy(){const t=summary(view);try{await navigator.clipboard.writeText(t);toast('Summary copied.')}catch{copyBox(t)}}};
 let moved=0;
 document.addEventListener('click',e=>{const n=e.target.closest('.n');if(n){if(moved>5)return;pickP(n.dataset.id);return}
   const b=e.target.closest('button');if(!e.target.closest('#more')||b)$('more').open=false;if(!b)return;const d=b.dataset;
   if(d.act)A[d.act]();else if(d.tab){tab=d.tab;if(tab==='person')sel='';render()}else if(d.sel)pickP(d.sel);else if(d.trace){cond=d.trace;tab='trace';render()}else if(d.view)setView(d.view);else if(d.edit)openForm(P[d.edit]);else if(d.add)openForm(null,{kind:d.add,of:sel});else if(d.del)remove(d.del);else if(d.deg){deg=+d.deg;render()}
   else if(d.why){D.conds[+d.i].why=d.why;conds();$('c-ctx'+d.i).focus();snap()}
+  else if(d.unshare)setRole(d.unshare);
   else if(d.rm){D.conds.splice(+d.rm,1);conds();chips();snap()}else if(d.c){const i=D.conds.findIndex(c=>c.n.toLowerCase()===d.c.toLowerCase());i<0?D.conds.push({n:d.c,age:null,st:'yes',why:'',ctx:''}):D.conds.splice(i,1);if(q){q='';$('f-q').value=''}conds();chips();snap()}});
 function pickP(i){sel=i;tab='person';render();if(matchMedia('(max-width:860px)').matches)$('side').scrollIntoView({block:'start'})}
 $('tree').addEventListener('keydown',e=>{const n=e.target.closest('.n');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickP(n.dataset.id)}});
@@ -502,7 +512,7 @@ addEventListener('pointerup',()=>{dr=null;$('tree').classList.remove('drag')});
 $('tree').addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoom=Math.min(2,Math.max(.25,zoom*(e.deltaY<0?1.08:.92)));draw()}},{passive:false});
 $('view').addEventListener('change',e=>setView(e.target.value));
 $('cond').addEventListener('change',e=>{cond=e.target.value;tab=cond?'trace':'history';render()});
-$('file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f){if(sample)leave();doImport(f)}});
+$('file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f){if(sample)leave();if(!ro())doImport(f)}});
 const snap=()=>window.claude?.hot?.snapshot?.(()=>({D,ctx,q,sample,view,cond,C}));
 $('form').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!D)return;$('ferr').textContent='';let bad=false;if(d.num){const v=t.value.replace(/\D/g,'').slice(0,+d.num);bad=v!==t.value;if(bad)t.value=v}
   if(d.f){D[d.f]=t.type==='checkbox'?t.checked:['born','diedAge'].includes(d.f)?num(t.value):t.value;if(d.f==='born'||d.f==='dead')bornHint(bad);if(d.f==='smoke'||d.f==='alcohol')conds();if(d.f==='dead')$('dd').hidden=!D.dead}
@@ -512,11 +522,77 @@ $('form').addEventListener('submit',e=>{e.preventDefault();saveForm()});
 $('dlg').addEventListener('cancel',()=>{D=null});
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(!sample&&P[h]&&h!==view){view=h;render()}});
 
+/* ---- Google sign-in and Firestore: the same project as the LifeLedger apps.
+   familyTrees/{tree} holds the owner and who it is shared with; familyTrees/{tree}/people/{person} holds one person each.
+   Access is enforced by firestore-rules.txt, not by this page. ---- */
+const LOCALMSG='Saved in this browser only. Use Share and back up to move the tree to another device or person.';
+const CLOUD=/^https?:$/.test(location.protocol)&&!window.claude?.use,FBV='https://www.gstatic.com/firebasejs/12.15.0/firebase-';
+const FBC={apiKey:'AIzaSyCQf87JX44sQLLS09nEyHzPM_-pX9h4H7A',authDomain:'lifeledger-clone.firebaseapp.com',projectId:'lifeledger-clone',storageBucket:'lifeledger-clone.firebasestorage.app',messagingSenderId:'619592204709',appId:'1:619592204709:web:d8e4532bebd749ec3c684c'};
+let fa,fs,auth,fdb;
+const mail=()=>(F.user?.email||'').toLowerCase(),tree=()=>F.fams.find(t=>t.id===F.fam);
+function role(){const t=mode==='fb'&&tree();return!t?'':t.ownerId===F.user.uid?'owner':t.editors.includes(mail())?'editor':'viewer'}
+const treeName=t=>t.ownerId===F.user.uid?t.name:`${t.name} (shared by ${t.ownerEmail||'its owner'})`;
+function cloudNote(){if(!F.ok)return null;const n=Object.keys(readLocal()).length,who=`${n} ${n===1?'person is':'people are'}`;
+  if(!F.user)return mode==='local'?[all().length?'Saved in this browser only.':'Not signed in. What you add is saved in this browser only.','account','Sign in to save it to your account']:null;
+  if(F.err)return[F.err];
+  if(mode==='local')return n?[`Signed in, but ${who} saved only in this browser.`,'account','Move to your account']:null;
+  if(mode!=='fb')return null;
+  if(role()==='viewer')return[`View only. Shared with you by ${tree().ownerEmail||'its owner'}.`];
+  return n?[`${who} saved only in this browser, outside this tree.`,'account','Review']:null}
+async function startCloud(){const slow=setTimeout(()=>{if(mode==='load')local(LOCALMSG)},7000);
+  try{const[a,u,s]=await Promise.all(['app','auth','firestore'].map(m=>import(FBV+m+'.js')));fa=u;fs=s;const app=a.initializeApp(FBC);auth=u.getAuth(app);fdb=s.getFirestore(app);F.ok=true;
+    u.onAuthStateChanged(auth,x=>{clearTimeout(slow);setUser(x)})}
+  catch{clearTimeout(slow);F.ok=false;local('Sign-in could not load, so changes stay in this browser. Reload the page to try again.')}}
+function reset(){view='';sel='';cond='';undoS=[];drawnFor=''}
+function dropAll(){F.off.forEach(f=>f());F.off=[];F.offP?.();F.offP=null;F.fams=[];F.fam=null;F.err='';F.making=null}
+function cloudFail(e){dropAll();F.err=e==='open'?"The database's access rules aren't set up for family trees, so nothing was saved there. Changes stay in this browser.":e?.code==='permission-denied'?"Signed in, but the database isn't set up for family trees yet. Changes stay in this browser.":'The database could not be reached. Changes stay in this browser. Reload the page to try again.';if(!sample)reset();local('')}
+async function setUser(u){const run=++F.run;dropAll();F.user=u;if(!sample)reset();if(!u){local(LOCALMSG);acDraw();return}
+  mode='load';msg='';setP({});render();
+  /* a made-up tree must be refused. If it can be read, the rules are open to anyone and no health data is sent. */
+  let open=false,er=null;try{await fs.getDoc(fs.doc(fdb,'familyTrees','rule-check'));open=true}catch(e){if(e?.code!=='permission-denied')er=e}
+  if(run!==F.run)return;if(open||er){cloudFail(open?'open':er);acDraw();return}
+  const c=fs.collection(fdb,'familyTrees'),got=[null,null,null];
+  [fs.where('ownerId','==',u.uid),fs.where('editors','array-contains',mail()),fs.where('viewers','array-contains',mail())].forEach((w,i)=>F.off.push(fs.onSnapshot(fs.query(c,w),q=>{if(run!==F.run||(q.metadata.fromCache&&q.empty&&!got[i]))return;
+    got[i]=q.docs.map(d=>{const x=d.data(),l=v=>Array.isArray(v)?v.filter(z=>typeof z==='string'):[];return{id:d.id,name:str(x.name,80)||'Family tree',ownerId:x.ownerId,ownerEmail:str(x.ownerEmail,200),editors:l(x.editors),viewers:l(x.viewers)}});
+    if(got.every(Boolean)){F.fams=Object.values(Object.fromEntries(got.flat().map(t=>[t.id,t])));pickTree()}},e=>{if(run===F.run){cloudFail(e);acDraw()}})))}
+function pickTree(){if(F.fam&&tree()){render();acDraw();return}const was=F.fam;F.fam=null;F.offP?.();F.offP=null;
+  const t=F.fams.find(t=>t.id===LS.get('fht-fam'))||F.fams.find(t=>t.ownerId===F.user.uid)||F.fams[0];
+  if(t)openTree(t.id);else{if(!sample)reset();if(was)toast('You no longer have access to that tree.');local('')}acDraw()}
+function openTree(id){F.offP?.();F.fam=id;LS.set('fht-fam',id);mode='load';msg='';if(!sample)reset();setP({});render();const run=F.run;
+  F.offP=fs.onSnapshot(fs.collection(fdb,'familyTrees',id,'people'),q=>{if(run!==F.run||F.fam!==id||(q.metadata.fromCache&&q.empty&&mode==='load'))return;mode='fb';const n={};q.docs.forEach(d=>{if(okId(d.id))n[d.id]=norm(d.id,d.data())});setP(n);render()},e=>{if(run===F.run&&F.fam===id){cloudFail(e);acDraw()}})}
+async function createTree(){const ref=fs.doc(fs.collection(fdb,'familyTrees'));LS.set('fht-fam',ref.id);await fs.setDoc(ref,{name:'My family',ownerId:F.user.uid,ownerEmail:mail(),editors:[],viewers:[],created:Date.now()});return ref.id}
+async function cloudSave(id,ch){const l=Object.entries(ch).sort((a,b)=>!a[1]-!b[1]),slow=setTimeout(()=>toast("Still saving. Keep this page open until you're back online."),8000);
+  try{for(let i=0;i<l.length;i+=400){const b=fs.writeBatch(fdb);for(const[k,p]of l.slice(i,i+400)){const d=fs.doc(fdb,'familyTrees',id,'people',k);p?b.set(d,p):b.delete(d)}await b.commit()}}finally{clearTimeout(slow)}}
+async function moveLocal(){const n=readLocal(),c=Object.keys(n).length,ch={};if(!c)return;const now=mode==='fb'?(sample?real:P):{};for(const i in n)if(!now[i]||now[i].updated<n[i].updated)ch[i]=n[i];
+  try{await cloudSave(F.fam||await createTree(),ch);try{localStorage.removeItem('fht-people')}catch{}toast(`${c} ${c===1?'person':'people'} moved to your account.`)}catch{toast('Not moved. They are still in this browser. Try again.')}render();acDraw()}
+/* account window */
+let acMsg='',acDel=false;
+function acDraw(){const b=$('acbody');if(!$('ac').open)return;if(!F.user){b.innerHTML=`<div style="display:grid;gap:14px"><p>Sign in to keep your family tree in your own account, open it on any device and share it with relatives. It's the same sign-in as Pour Ledger and Birdie Ledger.</p><p><button type="button" class="go" data-act="signin">Sign in with Google</button></p><p class="mut">Without signing in, the tree stays in this browser only.</p></div>`;return}
+  const t=mode==='fb'||F.fam?tree():null,mine=t&&t.ownerId===F.user.uid,n=Object.keys(readLocal()).length,ed=t&&(mine||t.editors.includes(mail()));
+  b.innerHTML=`<div class="row"><span style="flex:1;overflow-wrap:anywhere">Signed in as <b>${esc(F.user.email)}</b></span><button type="button" data-act="signout">Sign out</button></div><p class="sm mut" style="margin-top:-18px">Signing out here also signs you out of the LifeLedger apps.</p>`+
+  (F.err?`<p class="flag">${esc(F.err)}</p>`:'')+
+  (n&&!F.err&&(!t||ed)?`<div class="tip" style="display:grid;gap:10px"><h3>${n} ${n===1?'person is':'people are'} saved only in this browser</h3><p>Move them into ${t?esc(treeName(t)):'a tree in your account'}. The copy in this browser is removed once they're saved.</p><p><button type="button" class="go" data-act="movelocal">Move them</button></p></div>`:'')+
+  (F.fams.length>1?`<label class="fl">Open tree<select id="ac-tree">${opts(F.fams.map(x=>[x.id,treeName(x)]),F.fam)}</select></label>`:'')+
+  (!t&&!F.err&&!n?'<p>You have no tree in your account yet. Add the first person and it will be created.</p>':'')+
+  (mine?`<label class="fl">Name of this tree<input id="ac-name" maxlength="80" value="${esc(t.name)}"></label>
+  <div style="display:grid;gap:10px"><h3>Shared with</h3>${[...t.editors.map(e=>[e,'editors']),...t.viewers.map(e=>[e,'viewers'])].map(([e,k],i)=>`<div class="sh"><span>${esc(e)}</span><select data-role="${esc(e)}" id="ac-r${i}" aria-label="Access for ${esc(e)}">${opts([['editors','Can edit'],['viewers','Can view']],k)}</select><button type="button" data-unshare="${esc(e)}" aria-label="Stop sharing with ${esc(e)}" style="padding:0">×</button></div>`).join('')||'<p class="mut">Only you can open this tree.</p>'}
+  <div class="g"><label>Relative's Google account email<input id="ac-mail" type="email" autocomplete="off"></label><label>Access<select id="ac-role">${opts([['viewers','Can view'],['editors','Can edit']],'viewers')}</select></label></div><p class="row"><button type="submit">Share</button><button type="button" data-act="copylink">Copy the site link</button></p><p class="sm mut">They see everyone's health details in this tree. No email is sent, so send them the link and ask them to sign in with that address.</p></div>
+  <div style="display:grid;gap:8px"><p><button type="button" data-act="deltree">${acDel?'Yes, delete it for everyone':'Delete this tree'}</button></p>${acDel?`<p><b>This permanently deletes ${esc(t.name)} and everyone in it. It can't be undone.</b> Save a backup file first if you might want it.</p>`:''}</div>`:t?`<p>${esc(t.name)} belongs to ${esc(t.ownerEmail||'another person')}. You can ${ed?'view and edit':'view'} it.</p>`:'')+
+  `<p role="alert" style="color:var(--hot);font-weight:600">${esc(acMsg)}</p>`}
+async function treeSet(o){const t=tree();if(!t)return;acMsg='';try{await fs.updateDoc(fs.doc(fdb,'familyTrees',t.id),o)}catch{acMsg='That change was not saved. Try again.'}acDraw()}
+const setRole=(e,k)=>{const t=tree(),o={editors:t.editors.filter(x=>x!==e),viewers:t.viewers.filter(x=>x!==e)};if(k)o[k].push(e);return treeSet(o)};
+async function delTree(){if(!acDel){acDel=true;acDraw();return}acDel=false;const id=F.fam;try{const q=await fs.getDocs(fs.collection(fdb,'familyTrees',id,'people'));await cloudSave(id,Object.fromEntries(q.docs.map(d=>[d.id,null])));await fs.deleteDoc(fs.doc(fdb,'familyTrees',id));toast('Tree deleted.')}catch{acMsg='The tree was not fully deleted. Try again.';acDraw()}}
+async function signIn(){acMsg='';try{await fa.signInWithPopup(auth,new fa.GoogleAuthProvider());$('ac').close()}catch(e){if(!/popup-closed|cancelled/.test(e?.code||''))toast(/popup-blocked/.test(e?.code||'')?'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.':'Sign-in did not work. Try again.')}}
+$('acf').addEventListener('submit',e=>{e.preventDefault();const i=$('ac-mail');if(!i)return;const m=i.value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){acMsg='Enter a full email address.';acDraw();$('ac-mail').value=m;return}if(m===mail()){acMsg='That is your own address.';acDraw();return}setRole(m,$('ac-role').value)});
+$('acf').addEventListener('change',e=>{const t=e.target;if(t.id==='ac-tree'){acDel=false;acMsg='';openTree(t.value);acDraw()}else if(t.id==='ac-name'){const v=t.value.trim();if(v)treeSet({name:v})}else if(t.dataset.role)setRole(t.dataset.role,t.value)});
+
 /* ---- start ---- */
-function local(m){mode='local';msg=m;try{const o=JSON.parse(LS.get('fht-people')||'{}'),n={};for(const i in o)if(okId(i))n[i]=norm(i,o[i]);if(sample)real=n;else P=n}catch{}render()}
+function local(m){mode='local';msg=m;setP(readLocal());render()}
+const setP=n=>{if(sample)real=n;else P=n};
+function readLocal(){const n={};try{const o=JSON.parse(LS.get('fht-people')||'{}');for(const i in o)if(okId(i))n[i]=norm(i,o[i])}catch{}return n}
 async function boot(s){if(s?.sample)example();else render();if(s?.view)view=s.view;
   const go=()=>{if(s?.D){const m=s.D.mt;openForm(s.D,s.ctx);if(m)D.mt=m;form();s=null}else if(s?.C&&P[s.C.a]){C=s.C;C.same=C.same.filter(m=>P[m.a]);cnDraw();$('cn').showModal();s=null}};if(sample)go();
-  if(!window.claude?.use){local('Saved in this browser only. Use Share and back up to move the tree to another device or person.');go();return}
+  if(!window.claude?.use){if(!CLOUD){local(LOCALMSG);go();return}startCloud();return}
   const slow=setTimeout(()=>{if(mode==='load'){$('load').textContent="Still trying to reach the saved tree. Check your connection, or that you're signed in."}},10000);
   try{db=await claude.use('db')}catch{db=null}
   if(!db){clearTimeout(slow);local("Shared saving isn't available here, so changes stay in this browser. Sign in to Claude to open the shared tree.");go();return}

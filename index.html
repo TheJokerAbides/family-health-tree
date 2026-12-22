@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Family ♥ Tree</title>
-<meta name="claude:search" content="A family medical history app drawn as a pedigree chart, or genogram. People add relatives and their health conditions, note a likely cause such as smoking, trace one condition through the family, switch whose point of view the tree and history are shown from, and export either as a file. Clean white and grey app with blue controls and coral trace lines. Also called a family health portrait or medical family tree.">
+<meta name="claude:search" content="A family medical history app drawn as a pedigree chart, or genogram. People add relatives and their health conditions, connect two families through a marriage or child, note a likely cause such as smoking, trace one condition through the family, switch whose point of view the tree and history are shown from, and export either as a file. Clean white and grey app with blue controls and coral trace lines. Also called a family health portrait or medical family tree.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21C5.4 16.4 2.2 12.9 2.2 8.7 2.2 5.5 4.6 3.2 7.5 3.2c1.9 0 3.5 1 4.5 2.6 1-1.6 2.6-2.6 4.5-2.6 2.9 0 5.3 2.3 5.3 5.5 0 4.2-3.2 7.7-9.8 12.3Z' fill='%23e5432d'/%3E%3Cpath d='M12 17v-6.2M12 14.2 8.2 10.6M12 12.6l3.8-3.4' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
@@ -21,7 +21,7 @@ button:hover{border-color:var(--pri)}button.txt:hover{color:var(--pri);text-deco
 button.go{background:var(--pri);border-color:var(--pri);color:var(--onpri);font-weight:600}button.go:hover{filter:brightness(1.1)}
 button.txt{border:0;background:none;padding:4px 0;min-height:32px;border-radius:4px;text-align:left;justify-content:flex-start}
 input:not([type=checkbox],[type=radio]),select,textarea{width:100%;min-height:44px;padding:8px 10px;font-weight:400;border:1px solid var(--line);border-radius:10px;background:var(--field)}
-input[type=checkbox]{width:20px;height:20px;accent-color:var(--pri);flex:none}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--pri);flex:none}
 :focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 a,#empty .txt,#note .txt,#pane .txt.sm{color:var(--pri)}[hidden]{display:none!important}.mut{color:var(--mut)}.sm{font-size:14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -50,6 +50,7 @@ header summary::-webkit-details-marker{display:none}
   <button id="exb" data-act="exopen" hidden>Export</button>
   <details id="more"><summary>Share and back up</summary>
     <div id="menu">
+      <button data-act="connect" id="cnb">Connect a family</button>
       <button data-act="export">Save a backup file</button>
       <button data-act="importpick">Load a backup file</button>
       <p class="sm mut">Loading a file merges it with this tree. For each person, the most recently edited record is kept.</p>
@@ -63,7 +64,7 @@ header summary::-webkit-details-marker{display:none}
 .n{cursor:pointer;outline:none}.n .s{fill:var(--field);stroke:var(--mut);stroke-width:2}
 .n:hover .s,.n:focus-visible .s{stroke:var(--pri);stroke-width:3.5}
 .n text{text-anchor:middle;font-size:14px;fill:var(--ink)}.n .r{fill:var(--mut);font-size:13px}.n .nm{font-weight:600}
-.halo{fill:var(--tint)}.n.sel .s{stroke:var(--pri);stroke-width:4}
+.halo{fill:var(--tint);pointer-events:none}.n.sel .s{stroke:var(--pri);stroke-width:4}
 .e{fill:none;stroke:var(--line);stroke-width:2}.e.ad{stroke-dasharray:3 5}
 .h{fill:none;stroke:var(--hot);stroke-width:4;stroke-linejoin:round}.h.me{stroke-width:3;stroke-dasharray:7 6}
 </style>
@@ -83,6 +84,7 @@ header summary::-webkit-details-marker{display:none}
 #tabs button{flex:1;border:0;margin:4px;min-height:40px;border-radius:9px;background:none;color:var(--mut);padding:4px}
 #tabs button[aria-selected=true]{background:var(--field);color:var(--ink);font-weight:600;box-shadow:0 1px 3px #00000024}
 #pane{display:grid;gap:24px;padding-top:8px}
+.tip{background:var(--tint);padding:16px;border-radius:14px}
 #pane section{display:grid;gap:8px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .flag{background:var(--soft);padding:16px;border-radius:14px;display:grid;gap:12px}.flag h3{color:var(--hot)}
 .flag p b{display:block}
@@ -134,6 +136,8 @@ dialog .top{border-bottom:1px solid var(--rule)}dialog .top h2{font-size:21px}di
 </style>
 <dialog id="dlg" aria-labelledby="dt"><form id="form" novalidate><div class="top"><h2 id="dt"></h2></div><div id="fb"></div><div class="end"><p id="ferr" role="alert" style="margin-right:auto;color:var(--hot);font-weight:700"></p><button type="button" data-act="cancel">Cancel</button><button class="go" id="save">Save person</button></div></form></dialog>
 <dialog id="cp" aria-labelledby="cpt"><div style="padding:20px;display:grid;gap:12px"><h3 id="cpt">Copy this text</h3><textarea id="cptxt" rows="12" readonly aria-label="Text to copy"></textarea><button data-act="cpclose">Close</button></div></dialog>
+<dialog id="cn" aria-labelledby="cnt"><form id="cnf" novalidate><div class="top"><h2 id="cnt">Connect a family</h2></div><div id="cnbody" style="overflow:auto;padding:18px 20px;display:grid;gap:20px"></div><div class="end"><p id="cnerr" role="alert" style="margin-right:auto;flex:1 1 220px;color:var(--hot);font-weight:600"></p><button type="button" data-act="cnclose">Cancel</button><button class="go">Connect</button></div></form></dialog>
+<input type="file" id="cfile" accept=".json,application/json" hidden aria-label="Other family's backup file">
 <dialog id="ex" aria-labelledby="ext"><div class="top"><h2 id="ext" style="margin-right:auto">Export</h2><button data-act="exclose">Close</button></div>
 <div style="padding:20px;display:grid;gap:26px">
 <section style="display:grid;gap:10px"><h3>Family tree</h3><p id="ex-tree" class="mut"></p><p class="row"><button class="go" data-act="treepdf">Save as PDF</button><button data-act="treepng">Save as image</button></p></section>
@@ -163,6 +167,7 @@ const WHY={smoking:'smoking',alcohol:'alcohol',exposure:'work or environmental e
 const LINK={smoking:['Lung cancer','Bladder cancer','Mouth or throat cancer','Pancreatic cancer','Kidney cancer','Stomach cancer','COPD','Coronary heart disease or heart attack','Stroke','Aortic aneurysm'],alcohol:['Liver disease or cirrhosis','Liver cancer','Mouth or throat cancer']};
 const hint=(p,c)=>c.why?[]:[['smoking',['former','current'].includes(p.smoke)],['alcohol',['heavy','past'].includes(p.alcohol)]].filter(([k,on])=>on&&LINK[k].includes(c.n)).map(h=>h[0]);
 const why=c=>c.why?`Likely linked to ${WHY[c.why]}${c.ctx?`: ${c.ctx}`:''}`:'', whyP=c=>c.why?`<p class="sm mut">${esc(why(c))}</p>`:'';
+const TIE={married:'Married',partner:'Partners',former:'No longer together'};
 const ST={yes:'Diagnosed',maybe:'Suspected',carrier:'Carrier only'};
 
 /* ---- state ---- */
@@ -172,12 +177,14 @@ const num=v=>{const n=parseInt(v,10);return Number.isFinite(n)&&n>=0&&n<2200?n:n
 const okId=i=>typeof i==='string'&&/^[A-Za-z0-9-]{1,40}$/.test(i);
 const norm=(id,o={})=>({id,name:str(o.name,80)||'Unnamed',sex:['F','M'].includes(o.sex)?o.sex:'U',born:num(o.born),dead:!!o.dead,diedAge:num(o.diedAge),cause:str(o.cause),ancestry:str(o.ancestry),smoke:str(o.smoke,20),alcohol:str(o.alcohol,20),known:str(o.known,10),notes:str(o.notes,4000),
   conds:(Array.isArray(o.conds)?o.conds:[]).filter(c=>c&&str(c.n)).map(c=>({n:str(c.n,80),age:num(c.age),st:Object.hasOwn(ST,c.st)?c.st:'yes',why:Object.hasOwn(WHY,c.why)?c.why:'',ctx:WHY[c.why]?str(c.ctx,200):''})),
-  parents:(Array.isArray(o.parents)?o.parents:[]).filter(okId).slice(0,2),adopted:!!o.adopted,partners:(Array.isArray(o.partners)?o.partners:[]).filter(okId),created:+o.created||0,updated:+o.updated||0});
+  parents:(Array.isArray(o.parents)?o.parents:[]).filter(okId).slice(0,2),adopted:!!o.adopted,partners:(Array.isArray(o.partners)?o.partners:[]).filter(okId),ties:Object.fromEntries(Object.entries(o.ties&&typeof o.ties==='object'?o.ties:{}).filter(([k,v])=>okId(k)&&Object.hasOwn(TIE,v))),created:+o.created||0,updated:+o.updated||0});
 const blank=()=>norm('p'+Math.random().toString(36).slice(2,10),{name:' ',created:Date.now()});
 const all=()=>Object.values(P).sort((a,b)=>a.created-b.created);
 const kids=id=>all().filter(p=>p.parents.includes(id)).sort((a,b)=>(a.born??9999)-(b.born??9999));
 const pars=id=>(P[id]?.parents||[]).filter(x=>P[x]), bio=id=>P[id]?.adopted?[]:pars(id);
 const mates=id=>[...new Set([...P[id].partners,...all().filter(p=>p.partners.includes(id)).map(p=>p.id),...kids(id).flatMap(k=>pars(k.id))])].filter(x=>P[x]&&x!==id);
+const tie=(a,b)=>P[a].ties[b]||P[b].ties[a]||'';
+const families=()=>{const seen=new Set,out=[];for(const p of all()){if(seen.has(p.id))continue;const f=[p.id];seen.add(p.id);for(let i=0;i<f.length;i++)for(const o of[...pars(f[i]),...mates(f[i]),...kids(f[i]).map(k=>k.id)])if(!seen.has(o)){seen.add(o);f.push(o)}out.push(f)}return out};
 const has=(id,c)=>P[id].conds.find(x=>x.n.toLowerCase()===c.toLowerCase());
 const age=p=>p.dead?p.diedAge:p.born?NOW-p.born:null;
 
@@ -207,10 +214,10 @@ function relName(a,b){if(a===b)return'Self';const x=P[b].sex,o=rel(a,b);
     return t[0].toUpperCase()+t.slice(1)}
   if(pars(a).includes(b))return'Adoptive '+w(x,'mother','father','parent');
   if(pars(b).includes(a))return'Adopted '+w(x,'daughter','son','child');
-  if(mates(a).includes(b))return'Partner';
+  if(mates(a).includes(b))return{married:w(x,'Wife','Husband','Spouse'),former:'Former partner'}[tie(a,b)]||'Partner';
   const near=mates(b).map(m=>rel(a,m).r?m:0).filter(Boolean).sort((m,n)=>rel(a,n).r-rel(a,m).r)[0];
-  if(near)return relName(a,near)+"'s partner";
-  for(const m of mates(a))if(rel(m,b).r)return"Partner's "+relName(m,b).toLowerCase();
+  if(near)return relName(a,near)+(tie(near,b)==='former'?"'s former partner":"'s partner");
+  for(const m of mates(a))if(rel(m,b).r)return(tie(a,m)==='former'?"Former partner's ":"Partner's ")+relName(m,b).toLowerCase();
   return'Not a blood relative'}
 const degree=r=>r>=.36?1:r>=.18?2:r>=.09?3:4, DEG={1:'first-degree',2:'second-degree',3:'third-degree',4:'distant'};
 
@@ -253,7 +260,7 @@ function layout(){const ids=all().map(p=>p.id);if(!ids.length)return null;
 
 /* ---- draw ---- */
 let L=null;
-const SHAPES='Squares are male, circles female, diamonds not specified. A slash means deceased.';
+const SHAPE0='Squares are male, circles female, diamonds not specified. A slash means deceased.',SHAPES=()=>SHAPE0+(all().some(p=>Object.values(p.ties).includes('former'))?' Two slashes on a line mean a couple is no longer together.':'');
 const KEY=[['fill="var(--hot)" stroke="var(--mut)"','','Diagnosed, with age'],['fill="var(--soft)" stroke="var(--hot)" stroke-width="3"','','Diagnosed, with a likely cause'],['fill="url(#hat)" stroke="var(--mut)"','','Suspected'],['fill="none" stroke="var(--mut)"','<circle cx="9" cy="9" r="3" fill="var(--hot)"/>','Carrier'],['fill="none" stroke="var(--hot)" stroke-width="2" stroke-dasharray="3 3"','','Living parent, child or full sibling of someone diagnosed']];
 function traced(){if(!cond)return null;const aff=all().filter(p=>has(p.id,cond)).map(p=>p.id),dx=aff.filter(i=>has(i,cond).st!=='carrier'),hot=new Set,me=new Set;
   const add=(S,a,b)=>rel(a,b).paths.forEach(pp=>pp.forEach(q=>{for(let i=1;i<q.length;i++)S.add(q[i-1]+'>'+q[i])}));
@@ -265,7 +272,7 @@ const bend=(a,b,c,e)=>{const d=c-a,r=Math.min(10,Math.abs(d)/2),k=Math.sign(d)*r
 const cut=(s,n)=>s.length>n?s.slice(0,n-1).trimEnd()+'…':s;
 function draw(){L=layout();if(!L)return;const T=traced(),{x,y,un}=L;let e='',h='',n='',ha='';
   const seg=(p,u)=>u.p.length>1?`M${x[p]} ${y[p]}H${u.x}`:`M${x[p]} ${y[p]}`;
-  for(const u of un){if(u.p.length>1){const[a,b]=u.p;e+=`<path class="e" d="M${x[a]} ${y[a]}L${x[b]} ${y[b]}"/>`}
+  for(const u of un){if(u.p.length>1){const[a,b]=u.p;e+=`<path class="e" d="M${x[a]} ${y[a]}L${x[b]} ${y[b]}"/>`;if(tie(a,b)==='former'){const X=(x[a]+x[b])/2+15,Y=(y[a]+y[b])/2;e+=`<path class="e" style="stroke:var(--mut)" d="M${X-5} ${Y+8}l8 -16M${X+3} ${Y+8}l8 -16"/>`}}
     const top=u.p.length>1?u.y0:u.y0+82;
     for(const c of u.c){const d=`M${u.x} ${top}${bend(u.x,u.by,x[c],y[c]-R)}`;e+=`<path class="e${P[c].adopted?' ad':''}" d="${d}"/>`;
       if(T)for(const p of u.p){const k=c+'>'+p,cl=T.hot.has(k)?'h':T.me.has(k)?'h me':'';if(cl)h+=`<path class="${cl}" d="${seg(p,u)}${bend(u.x,u.by,x[c],y[c]-R)}"/>`}}}
@@ -273,7 +280,7 @@ function draw(){L=layout();if(!L)return;const T=traced(),{x,y,un}=L;let e='',h='
     if(c&&c.st==='yes'){f=c.why?'style="fill:var(--soft);stroke:var(--hot);stroke-width:3"':'style="fill:var(--hot)"';tx=c.age??''}else if(c&&c.st==='maybe'){f='style="fill:url(#hat)"'}else if(!T&&p.conds.length)tx=p.conds.length;
     if(me)ha=`<rect class="halo" x="${X-64}" y="${Y-36}" width="128" height="116" rx="10"/>`;
     const yrs=p.dead?(p.born?`${p.born}, `:'')+'died'+(p.diedAge!=null?` at ${p.diedAge}`:''):p.born?`born ${p.born}`:'';
-    n+=`<g class="n${sel===p.id?' sel':''}" data-id="${p.id}" tabindex="0" role="button" aria-label="${esc(`${p.name}, ${rn}, ${yrs}${c?', '+cond+' '+ST[c.st].toLowerCase()+(c.why?', '+why(c):''):''}`)}"><title>${esc(p.name)}</title>`+
+    n+=`<g class="n${sel===p.id?' sel':''}" data-id="${p.id}" tabindex="0" role="button" aria-label="${esc(`${p.name}, ${rn}, ${yrs}${c?', '+cond+' '+ST[c.st].toLowerCase()+(c.why?', '+why(c):''):''}`)}"><title>${esc(p.name)}</title><rect x="${X-60}" y="${Y-30}" width="120" height="108" fill="transparent"/>`+
       (T?.near.includes(p.id)?shape(p.sex,X,Y,R+6,'',`fill="var(--bg)" stroke="var(--hot)" stroke-width="2" stroke-dasharray="4 4"`):'')+
       shape(p.sex,X,Y,R,'s',f)+(c?.st==='carrier'?`<circle cx="${X}" cy="${Y}" r="7" fill="var(--hot)"/>`:'')+
       (p.dead?`<path d="M${X-R-8} ${Y+R+8}L${X-R*.62} ${Y+R*.62}M${X+R*.62} ${Y-R*.62}L${X+R+8} ${Y-R-8}" stroke="var(--mut)" stroke-width="2"/>`:'')+
@@ -281,7 +288,7 @@ function draw(){L=layout();if(!L)return;const T=traced(),{x,y,un}=L;let e='',h='
       `<text class="nm" x="${X}" y="${Y+41}">${esc(cut(p.name,16))}</text><text class="r" x="${X}" y="${Y+57}">${esc(me?'Viewing as':cut(rn,20))}</text><text class="r" x="${X}" y="${Y+73}">${esc(yrs)}</text></g>`}
   const t=$('tree'),sx=t.scrollLeft,sy=t.scrollTop;
   t.innerHTML=`<svg width="${L.w*zoom}" height="${L.h*zoom}" viewBox="0 0 ${L.w} ${L.h}" role="group" aria-label="Family tree"><defs><pattern id="hat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--field)"/><rect width="3" height="6" fill="var(--hot)"/></pattern></defs>${ha}${e}${h}${n}</svg>`;t.scrollLeft=sx;t.scrollTop=sy;
-  $('key').innerHTML=T?`${KEY.map(([f,x,t])=>`<span><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" ${f}/>${x}</svg>${t}</span>`).join('')}`:`<span class="mut">${SHAPES} The number is how many conditions are recorded.</span>`}
+  $('key').innerHTML=T?`${KEY.map(([f,x,t])=>`<span><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" ${f}/>${x}</svg>${t}</span>`).join('')}`:`<span class="mut">${SHAPES()} The number is how many conditions are recorded.</span>`}
 function fit(center,lo){const t=$('tree');if(!L||!t.clientWidth)return;zoom=Math.min(1.1,Math.max(lo||(innerWidth<600?.8:.85),Math.min(t.clientWidth/L.w,t.clientHeight/L.h)));draw();if(center&&L.x[view]!=null){t.scrollLeft=L.x[view]*zoom-t.clientWidth/2;t.scrollTop=L.y[view]*zoom-t.clientHeight/2}}
 
 /* ---- history from one person's point of view ---- */
@@ -318,16 +325,16 @@ function pane(){let h='';for(const t of['history','trace','person'])$('t-'+t).se
       `<section><h3>Who has it, as seen by ${esc(first(P[view]))}</h3>${rows(T.aff).map(([x])=>relRow(P[x],`${relName(view,x)}, ${P[x].name}`,cAge(has(x,cond)))+whyP(has(x,cond))).join('')}</section>`+
       `<section><h3>Living relatives who may want to know</h3><p class="sm mut">Parents, children and full siblings of someone diagnosed or suspected, with nothing recorded for this condition themselves.</p>${rows(T.near).map(([x])=>relRow(P[x],`${relName(view,x)}, ${P[x].name}`,age(P[x])!=null?`about ${age(P[x])}`:'')).join('')||'<p>None in this tree.</p>'}</section>`+
       (T.me.size?`<p class="sm mut">Dashed red lines show how it connects to ${esc(first(P[view]))}.</p>`:'')}}
-  else if(P[sel]){const p=P[sel],a=age(p),o=rel(view,sel),dd=[['Relation',relName(view,sel)+(view!==sel&&o.r?` (${DEG[degree(o.r)]})`:'')],['Sex at birth',w(p.sex,'Female','Male','Not specified')],['Born',p.born],[p.dead?'Died':'Age',p.dead?(p.diedAge!=null?`at ${p.diedAge}`:'yes')+(p.cause?`, ${p.cause}`:''):a!=null?`about ${a}`:''],['Ancestry',p.ancestry],['Smoking',{never:'Never',former:'Former',current:'Current'}[p.smoke]],['Alcohol',ALC[p.alcohol]],['Parents',pars(sel).map(x=>P[x].name).join(', ')+(p.adopted?' (not biological)':'')],['Notes',p.notes]].filter(d=>d[1]);
+  else if(P[sel]){const p=P[sel],a=age(p),o=rel(view,sel),dd=[['Relation',relName(view,sel)+(view!==sel&&o.r?` (${DEG[degree(o.r)]})`:'')],['Sex at birth',w(p.sex,'Female','Male','Not specified')],['Born',p.born],[p.dead?'Died':'Age',p.dead?(p.diedAge!=null?`at ${p.diedAge}`:'yes')+(p.cause?`, ${p.cause}`:''):a!=null?`about ${a}`:''],['Ancestry',p.ancestry],['Smoking',{never:'Never',former:'Former',current:'Current'}[p.smoke]],['Alcohol',ALC[p.alcohol]],['Parents',pars(sel).map(x=>P[x].name).join(', ')+(p.adopted?' (not biological)':'')],['Partner',mates(sel).map(m=>P[m].name+(tie(sel,m)?` (${TIE[tie(sel,m)].toLowerCase()})`:'')).join(', ')],['Notes',p.notes]].filter(d=>d[1]);
     h=`<section><button class="txt sm" data-act="people">All people</button><h2>${esc(p.name)}</h2><p class="row"><button class="go" data-edit="${sel}">Edit</button>${sel!==view?`<button data-view="${sel}">View as ${esc(first(p))}</button>`:''}</p><dl>${dd.map(d=>`<dt>${d[0]}</dt><dd>${esc(d[1])}</dd>`).join('')}</dl></section>`+
     `<section><h3>Conditions</h3>${p.conds.map(c=>`<div class="rel"><button class="txt" data-trace="${esc(c.n)}">${esc(c.n)}</button><span class="sm">${cAge(c)}</span></div>${whyP(c)}`).join('')||`<p class="mut">${p.known==='none'?'No known conditions.':'None recorded.'}</p>`}</section>`+
-    `<section><h3>Add a relative of ${esc(first(p))}</h3><div class="row"><button data-add="parent" ${pars(sel).length>1?'disabled':''}>Parent</button><button data-add="sibling">Sibling</button><button data-add="partner">Partner</button><button data-add="child">Child</button></div></section>`+
+    `<section><h3>Add a relative of ${esc(first(p))}</h3><div class="row"><button data-add="parent" ${pars(sel).length>1?'disabled':''}>Parent</button><button data-add="sibling">Sibling</button><button data-add="partner">Partner</button><button data-add="child">Child</button></div><p class="mut">Married into a family, or had a child with someone, who is already here or has their own tree?</p><p><button data-act="connect">Connect a family</button></p></section>`+
     `<section><button class="txt sm" data-del="${sel}">Delete ${esc(p.name)}</button></section>`}
-  else h=`<section><h2>People</h2><p>Select anyone here or in the tree to see their record, edit it or add their relatives.</p>${all().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>relRow(p,p.name,relName(view,p.id))).join('')}</section>`;
+  else h=(families().length>1?`<section class="tip"><h3>${families().length} families here aren't connected yet</h3><p>Link two people, such as a married couple, to join their trees.</p><p><button class="go" data-act="connect">Connect families</button></p></section>`:'')+`<section><h2>People</h2><p>Select anyone here or in the tree to see their record, edit it or add their relatives.</p>${all().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>relRow(p,p.name,relName(view,p.id))).join('')}</section>`;
   $('pane').innerHTML=h}
 function inTree(){const m={};all().forEach(p=>p.conds.forEach(c=>{const k=c.n.toLowerCase();(m[k]??=[c.n,0])[1]++}));return Object.values(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}
 let drawnFor='';
-function render(){kin={};const n=all().length,ld=mode==='load';$('load').hidden=!ld||sample;$('empty').hidden=n>0||(ld&&!sample);$('app').hidden=!n;$('vlab').hidden=!n;$('undo').hidden=!undoS.length;$('exb').hidden=!n;$('more').hidden=ld&&!sample;
+function render(){kin={};const n=all().length,ld=mode==='load';$('load').hidden=!ld||sample;$('empty').hidden=n>0||(ld&&!sample);$('app').hidden=!n;$('vlab').hidden=!n;$('undo').hidden=!undoS.length;$('exb').hidden=$('cnb').hidden=!n;$('more').hidden=ld&&!sample;
   if(n){if(!P[view]){const h=location.hash.slice(1),s=LS.get('fht-view');view=P[h]?h:P[s]?s:all()[0].id}if(sel&&!P[sel])sel='';if(cond&&!inTree().some(c=>c[0].toLowerCase()===cond.toLowerCase()))cond='';
     $('view').innerHTML=all().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}"${p.id===view?' selected':''}>${esc(p.name)}</option>`).join('');
     $('cond').innerHTML='<option value="">None</option>'+inTree().map(([c,k])=>`<option value="${esc(c)}"${c.toLowerCase()===cond.toLowerCase()?' selected':''}>${esc(c)} (${k})</option>`).join('');$('clear').hidden=!cond;
@@ -345,25 +352,26 @@ async function commit(ch,label,undoing){const before={};for(const i in ch)before
   if(sample)return;
   try{if(db){for(const i in ch){const r=db.doc('people/'+i);ch[i]?await r.set(ch[i]):await r.delete()}}else if(!LS.set('fht-people',JSON.stringify(P)))throw 0}
   catch(e){for(const i in before)before[i]?P[i]=before[i]:delete P[i];if(!undoing)undoS.pop();render();toast(e?.code==='invalid_argument'?'Not saved. You have view-only access to this tree. Ask the owner for permission to edit.':e?.code==='quota_exceeded'?'Not saved. Storage for this tree is full.':'Not saved. Check your connection and try again.')}}
-function remove(id){const ch={[id]:null},nm=P[id].name;for(const p of all())if(p.id!==id&&(p.parents.includes(id)||p.partners.includes(id)))ch[p.id]={...p,parents:p.parents.filter(x=>x!==id),partners:p.partners.filter(x=>x!==id)};sel='';commit(ch,`${nm} deleted. Use Undo to bring them back.`)}
+function remove(id){const ch={[id]:null},nm=P[id].name;for(const p of all())if(p.id!==id&&(p.parents.includes(id)||p.partners.includes(id)))ch[p.id]={...p,parents:p.parents.filter(x=>x!==id),partners:p.partners.filter(x=>x!==id),ties:Object.fromEntries(Object.entries(p.ties).filter(t=>t[0]!==id))};sel='';commit(ch,`${nm} deleted. Use Undo to bring them back.`)}
 
 /* ---- person form ---- */
 const opts=(o,v)=>o.map(([k,t])=>`<option value="${esc(k)}"${String(v??'')===String(k)?' selected':''}>${esc(t)}</option>`).join('');
-function openForm(p,c){D=p?structuredClone(p):blank();if(!p)D.name='';ctx=c||null;q='';
-  if(ctx&&P[ctx.of]){const o=P[ctx.of];if(ctx.kind==='parent'){const e=pars(o.id)[0];D.sex=e?w(P[e].sex,'M','F','U'):'F';ctx.also=true}if(ctx.kind==='child')ctx.co=mates(o.id)[0]||'';if(ctx.kind==='sibling')ctx.share='both'}
+function openForm(p,c){D=p?structuredClone(p):blank();D.mt=p?mates(p.id).map(i=>({id:i,st:tie(p.id,i),ex:P[i].partners.includes(p.id)||p.partners.includes(i),kid:kids(p.id).some(k=>k.parents.includes(i))})):[];if(!p)D.name='';ctx=c||null;q='';
+  if(ctx&&P[ctx.of]){const o=P[ctx.of];if(ctx.kind==='parent'){const e=pars(o.id)[0];D.sex=e?w(P[e].sex,'M','F','U'):'F';ctx.also=true}if(ctx.kind==='child')ctx.co=mates(o.id)[0]||'';if(ctx.kind==='sibling')ctx.share='both';if(ctx.kind==='partner')ctx.st='married'}
   form();$('dlg').showModal();$('fb').scrollTop=0;$('f-name').focus()}
 function sibsAlso(){const o=P[ctx.of],e=pars(o.id);return e.length===1?kids(e[0]).filter(k=>k.id!==o.id&&k.parents.length===1):[]}
 function form(){const o=ctx&&P[ctx.of],edit=!!P[D.id];$('dt').textContent=edit?`Edit ${P[D.id].name}`:o?`Add a ${ctx.kind} of ${o.name}`:'Add the first person';
   let link='';if(o){if(ctx.kind==='sibling'&&pars(o.id).length===2){const[a,b]=pars(o.id);link=`<label class="fl">Shares which parents with ${esc(o.name)}?<select id="x-share" data-x="share">${opts([['both','Both parents'],[a,`Only ${P[a].name}`],[b,`Only ${P[b].name}`]],ctx.share)}</select></label>`}
     if(ctx.kind==='sibling'&&!pars(o.id).length)link=`<p class="mut">Placeholder parents will be added so the two are linked. You can fill them in later.</p>`;
-    if(ctx.kind==='child')link=`<label class="fl">Other parent<select id="x-co" data-x="co">${opts([...mates(o.id).map(m=>[m,P[m].name]),['','Not recorded']],ctx.co)}</select></label>`;
+    if(ctx.kind==='child')link=`<label class="fl">Other parent<select id="x-co" data-x="co">${opts([...mates(o.id).map(m=>[m,P[m].name]),['','Not recorded'],...all().filter(p=>p.id!==o.id&&!mates(o.id).includes(p.id)).map(p=>[p.id,p.name])],ctx.co)}</select></label>`;
+    if(ctx.kind==='partner')link=`<label class="fl">Relationship<select id="x-st" data-x="st">${opts(Object.entries(TIE),ctx.st)}</select></label><p>Already in this tree, or have their own family file? <button type="button" class="txt" data-act="connect" style="color:var(--pri)">Connect their family instead</button></p>`;
     if(ctx.kind==='parent'&&sibsAlso().length)link=`<label class="ck"><input type="checkbox" id="x-also" data-x="also"${ctx.also?' checked':''}>Also the parent of ${esc(sibsAlso().map(s=>s.name).join(', '))}</label>`}
   const T=(k,l,t='text',x='')=>`<label>${l}<input id="f-${k}" data-f="${k}" type="${t}" value="${esc(D[k])}" autocomplete="off" ${x}></label>`,S=(k,l,o)=>`<label>${l}<select id="f-${k}" data-f="${k}">${opts(o,D[k])}</select></label>`;
   const no=new Set([D.id]);(function go(i){kids(i).forEach(k=>{if(!no.has(k.id)){no.add(k.id);go(k.id)}})})(D.id);const pick=[['','Not recorded'],...all().filter(p=>!no.has(p.id)).map(p=>[p.id,p.name])];
   $('fb').innerHTML=link+`<div class="g"><div class="wide g" style="grid-template-columns:minmax(0,1fr)">${T('name','Name')}</div>${S('sex','Sex at birth',[['F','Female'],['M','Male'],['U','Not specified']])}<label>Birth year<input id="f-born" data-f="born" data-num="4" value="${esc(D.born)}" autocomplete="off" inputmode="numeric" maxlength="4" placeholder="Such as 1962" aria-describedby="h-born"><span id="h-born" class="sm mut" style="font-weight:400" role="status"></span></label><label class="ck wide"><input type="checkbox" id="f-dead" data-f="dead"${D.dead?' checked':''}>Deceased</label><div class="g wide" id="dd"${D.dead?'':' hidden'}>${T('diedAge','Age at death','text','data-num="3" inputmode="numeric" maxlength="3"')}${T('cause','Cause of death')}</div></div>`+
   `<section><h3>Conditions</h3><div id="cr"></div><label class="fl" style="margin-top:10px">Find or add a condition<input id="f-q" autocomplete="off" placeholder="Type to search, or name one not listed"></label><div id="cl"></div></section>`+
   `<section><h3 style="margin-bottom:10px">Other details</h3><div class="g">${S('known','How much is known',[['','Not checked yet'],['yes','History is known'],['none','Known, no conditions'],['part','Partly known'],['no','Unknown to family']])}${S('smoke','Smoking',[['','Not recorded'],['never','Never'],['former','Former'],['current','Current']])}${S('alcohol','Alcohol',[['','Not recorded'],...Object.entries(ALC)])}${T('ancestry','Ancestry','text','placeholder="Some conditions are more common in some groups"')}<label class="wide">Notes<textarea id="f-notes" data-f="notes" rows="3" placeholder="Genetic test results, surgeries, medicines, exposures">${esc(D.notes)}</textarea></label></div></section>`+
-  `<section><h3 style="margin-bottom:10px">Family links</h3><div class="g">${edit?`<label>Parent<select id="f-p0" data-p="0">${opts(pick,D.parents[0])}</select></label><label>Other parent<select id="f-p1" data-p="1">${opts(pick,D.parents[1])}</select></label>`:''}<label class="ck wide"><input type="checkbox" id="f-adopted" data-f="adopted"${D.adopted?' checked':''}>Not biologically related to the parents shown (adopted, step or donor). Their history won't count as inherited.</label></div></section>`;
+  `<section><h3 style="margin-bottom:10px">Family links</h3><div class="g">${edit?`<label>Parent<select id="f-p0" data-p="0">${opts(pick,D.parents[0])}</select></label><label>Other parent<select id="f-p1" data-p="1">${opts(pick,D.parents[1])}</select></label>${D.mt.map((m,i)=>P[m.id]?`<label>With ${esc(P[m.id].name)}<select id="f-m${i}" data-m="${i}">${opts([['','Not noted'],...Object.entries(TIE),...(m.kid?[]:[['x','Remove this link']])],m.st)}</select></label>`:'').join('')}`:''}<label class="ck wide"><input type="checkbox" id="f-adopted" data-f="adopted"${D.adopted?' checked':''}>Not biologically related to the parents shown (adopted, step or donor). Their history won't count as inherited.</label></div></section>`;
   $('ferr').textContent='';bornHint();conds();chips()}
 function bornHint(bad){const b=String(D.born??''),n=+b;$('h-born').textContent=bad?'Numbers only':b.length===4&&n>=1800&&n<=NOW&&!D.dead?(NOW-n?`Turns ${NOW-n} in ${NOW}`:'Born this year'):''}
 function conds(){$('cr').innerHTML=D.conds.map((c,i)=>`<div class="cr"><b>${esc(c.n)}</b><input id="c-age${i}" data-ci="${i}" data-k="age" data-num="3" inputmode="numeric" maxlength="3" value="${c.age??''}" placeholder="Age" aria-label="Age at diagnosis of ${esc(c.n)}"><select id="c-st${i}" data-ci="${i}" data-k="st" aria-label="Status of ${esc(c.n)}">${opts(Object.entries(ST),c.st)}</select><button type="button" data-rm="${i}" aria-label="Remove ${esc(c.n)}" style="padding:0">×</button><div class="wy"><label for="c-why${i}">Likely cause</label><select id="c-why${i}" data-ci="${i}" data-k="why">${opts([['','None noted'],...Object.entries(WHY).map(([k,t])=>[k,t[0].toUpperCase()+t.slice(1)])],c.why)}</select>${c.why?`<input id="c-ctx${i}" data-ci="${i}" data-k="ctx" maxlength="200" value="${esc(c.ctx)}" placeholder="Context, such as a pack a day for 30 years" aria-label="Context for ${esc(c.n)}">`:hint(D,c).map(k=>`<button type="button" class="pill" data-why="${k}" data-i="${i}">Link to ${k}</button>`).join('')}</div></div>`).join('')||'<p class="mut">None added. Pick from the list below.</p>'}
@@ -379,10 +387,55 @@ function saveForm(){D.name=D.name.trim();if(!D.name){$('ferr').textContent='Ente
   if(!D.dead){D.diedAge=null;D.cause=''}D.parents=[...new Set(D.parents.filter(x=>P[x]))];
   const ch={},o=ctx&&P[ctx.of],put=(i,f)=>ch[i]={...(ch[i]||P[i]),...f};
   if(o){if(ctx.kind==='parent'){for(const k of[o,...(ctx.also?sibsAlso():[])])put(k.id,{parents:[...pars(k.id),D.id]})}
-    if(ctx.kind==='partner')D.partners=[o.id];
+    if(ctx.kind==='partner'){D.partners=[o.id];D.ties={[o.id]:ctx.st}}
     if(ctx.kind==='child')D.parents=[o.id,ctx.co].filter(x=>P[x]);
     if(ctx.kind==='sibling'){let ps=pars(o.id);if(!ps.length){const m={...blank(),name:`${own(first(o))} mother`,sex:'F'},f={...blank(),name:`${own(first(o))} father`,sex:'M'};f.created++;ch[m.id]=m;ch[f.id]=f;ps=[f.id,m.id];put(o.id,{parents:ps})}else if(ps.length===2&&ctx.share!=='both')ps=ps.filter(x=>x===ctx.share);D.parents=ps}}
+  if(P[D.id]){const m=D.mt.filter(m=>P[m.id]);D.partners=m.filter(m=>m.st!=='x'&&(m.ex||m.st)).map(m=>m.id);D.ties=Object.fromEntries(m.filter(m=>m.st&&m.st!=='x').map(m=>[m.id,m.st]));
+    for(const{id}of m){const q=ch[id]||P[id];if(q.partners.includes(D.id)||q.ties[D.id])put(id,{partners:q.partners.filter(x=>x!==D.id),ties:Object.fromEntries(Object.entries(q.ties).filter(t=>t[0]!==D.id))})}}
   ch[D.id]=norm(D.id,D);const nw=!P[D.id],nm=D.name;sel=D.id;tab='person';if(nw&&!all().length)view=D.id;$('dlg').close();D=null;commit(ch,nw?`${nm} added.`:`${nm} saved.`)}
+
+/* ---- connect two families ---- */
+let C=null;
+const KIND=[['married','is married to'],['partner','is the partner of'],['former','is the former partner of'],['parent','is a parent of'],['child','is a child of'],['same','is the same person as']];
+const lab=p=>p.name+(p.born?` (born ${p.born})`:''),byName=o=>Object.values(o).sort((a,b)=>a.name.localeCompare(b.name));
+function openConnect(){const a=(D&&ctx?.of)||(P[sel]?sel:view),kind=ctx?.kind==='partner'&&D?ctx.st:'married';if($('dlg').open){D=null;$('dlg').close()}
+  const other=families().find(f=>!f.includes(a));C={src:'here',a,kind,b:other?other[0]:'',inc:{},file:'',same:[]};$('cnerr').textContent='';cnDraw();$('cn').showModal()}
+function cnDraw(){const file=C.src==='file',pool=file?C.inc:P,n=Object.keys(C.inc).length,ready=!file||n;
+  $('cnbody').innerHTML=`<div class="fl" role="radiogroup" aria-label="Where the other family is">Where is the other family?<label class="ck"><input type="radio" name="src" id="s-here" value="here"${file?'':' checked'}>Already in this tree</label><label class="ck"><input type="radio" name="src" id="s-file" value="file"${file?' checked':''}>In their own backup file</label></div>`+
+  (file?`<div style="display:grid;gap:8px"><p class="row"><button type="button" data-act="cnpick" id="cnpick">${n?'Choose a different file':'Choose their file'}</button><span>${n?esc(`${C.file}, ${n} ${n===1?'person':'people'}`):''}</span></p>${n?'':'<p class="mut">They make it in their own tree, under Share and back up, with Save a backup file.</p>'}</div>`:'')+
+  (ready?`<div style="display:grid;gap:10px"><h3>How are they connected?</h3><label class="fl">Person in this tree<select id="cn-a" data-c1="a">${opts(byName(P).map(p=>[p.id,lab(p)]),C.a)}</select></label><label class="fl">Connection<select id="cn-k" data-c1="kind">${opts(KIND,C.kind)}</select></label><label class="fl">${file?'Person in their family':'Other person'}<select id="cn-b" data-c1="b">${opts([['',file&&C.same.some(m=>m.on)?'Not needed, matched below':'Choose a person'],...byName(pool).filter(p=>file||p.id!==C.a).map(p=>[p.id,lab(p)])],C.b)}</select></label></div>`:'')+
+  (C.same.length&&file?`<div><h3>These may be the same person in both trees</h3><p class="mut">Ticked pairs become one record. Details are combined, and where they differ, this tree's version is kept.</p>${C.same.map((m,i)=>`<label class="ck"><input type="checkbox" id="cn-s${i}" data-same="${i}"${m.on?' checked':''}>${esc(lab(P[m.a]))} and ${esc(lab(C.inc[m.b]))}</label>`).join('')}</div>`:'')+
+  (C.kind==='same'&&ready?'<p class="mut">The two records become one. Details are combined, and where they differ, the first person\'s are kept.</p>':'')}
+async function cnFile(f){try{const j=JSON.parse(await f.text());if(!Array.isArray(j.people))throw 0;const o={};for(const p of j.people)if(okId(p?.id))o[p.id]=norm(p.id,p);if(!Object.keys(o).length)throw 0;
+    C.inc=o;C.file=f.name;C.b='';C.same=[];const nm=t=>t.trim().toLowerCase().replace(/\s+/g,' ');
+    for(const p of byName(o))if(!P[p.id])for(const q of byName(P))if(!o[q.id]&&nm(p.name)===nm(q.name)&&(p.born==null||q.born==null||p.born===q.born)){C.same.push({a:q.id,b:p.id,on:p.born!=null&&p.born===q.born});break}
+    $('cnerr').textContent=''}catch{$('cnerr').textContent='That file is not a family tree backup.'}cnDraw();snap()}
+/* works out every record that changes, or says why the link can't be made */
+function plan(){const X={},file=C.src==='file';for(const i in P)X[i]=structuredClone(P[i]);if(file)for(const i in C.inc)if(!X[i]||X[i].updated<C.inc[i].updated)X[i]=structuredClone(C.inc[i]);
+  const pairs=file?C.same.filter(m=>m.on).map(m=>[m.a,m.b]):[];if(C.b&&C.kind==='same')pairs.push([C.a,C.b]);
+  if(!C.b&&!pairs.length)return{err:'Choose the person to connect to.'};if(!X[C.a]||(C.b&&!X[C.b]))return{err:'Choose both people again.'};
+  const to={},root=i=>{while(to[i])i=to[i];return i};
+  for(const[a0,b0]of pairs){const a=root(a0),b=root(b0);if(a===b)continue;const k=X[a],d=X[b];to[b]=a;
+    for(const f of['born','diedAge'])k[f]??=d[f];for(const f of['cause','ancestry','smoke','alcohol','known'])k[f]||=d[f];if(k.sex==='U')k.sex=d.sex;k.dead||=d.dead;
+    if(d.notes&&!k.notes.includes(d.notes))k.notes=[k.notes,d.notes].filter(Boolean).join('\n');
+    for(const c of d.conds){const o=k.conds.find(z=>z.n.toLowerCase()===c.n.toLowerCase());if(!o)k.conds.push(c);else{o.age??=c.age;if(!o.why){o.why=c.why;o.ctx=c.ctx}}}
+    if(!k.parents.length)k.adopted=d.adopted;k.parents.push(...d.parents);k.partners.push(...d.partners);k.ties={...d.ties,...k.ties};if(d.created)k.created=Math.min(k.created||d.created,d.created);delete X[b]}
+  const A=root(C.a),B=C.b&&root(C.b);
+  for(const i in X){const p=X[i];p.parents=[...new Set(p.parents.map(root))].filter(x=>X[x]);p.partners=[...new Set(p.partners.map(root))].filter(x=>X[x]&&x!==i);const t={};for(const k in p.ties){const q=root(k);if(X[q]&&q!==i)t[q]??=p.ties[k]}p.ties=t}
+  if(B&&C.kind!=='same'){if(A===B)return{err:'Choose two different people.'};
+    if(C.kind==='parent'||C.kind==='child'){const[c,m]=C.kind==='parent'?[X[B],A]:[X[A],B];if(!c.parents.includes(m))c.parents.push(m)}
+    else{if(!X[A].partners.includes(B))X[A].partners.push(B);delete X[B].ties[A];X[A].ties[B]=C.kind}}
+  for(const i in X){const p=X[i];if(p.parents.length>2)return{err:`${p.name} would have more than two parents. ${pairs.length?'Mark matching parents as the same person too, or edit':'Edit'} ${first(p)}'s parents first.`}}
+  const st={},loop=i=>{if(st[i]===2)return false;if(st[i]===1)return true;st[i]=1;const b=X[i].parents.some(loop);st[i]=2;return b};if(Object.keys(X).some(loop))return{err:'That would make someone their own ancestor. Check who is the parent and who is the child.'};
+  const ch={};for(const i in X){const n=norm(i,X[i]);if(!P[i]||JSON.stringify(n)!==JSON.stringify(norm(i,P[i])))ch[i]=n}for(const i in P)if(!X[i])ch[i]=null;
+  return{ch,to:root}}
+function doConnect(){const r=plan();if(r.err){$('cnerr').textContent=r.err;return}if(!Object.keys(r.ch).length){$('cnerr').textContent='These two are already connected that way.';return}
+  const nw=Object.keys(r.ch).filter(i=>r.ch[i]&&!P[i]).length,pick=r.to(C.a);view=r.to(view);sel=pick;tab='person';$('cn').close();C=null;drawnFor='';
+  commit(r.ch,nw?`Families connected. ${nw} ${nw===1?'person':'people'} added.`:'Connected.')}
+$('cnf').addEventListener('change',e=>{const t=e.target,d=t.dataset;if(!C)return;$('cnerr').textContent='';if(t.name==='src'){C.src=t.value;C.b=''}else if(d.c1){C[d.c1]=t.value;if(C.src==='here'&&C.a===C.b)C.b=''}else if(d.same)C.same[+d.same].on=t.checked;cnDraw();$(t.id)?.focus();snap()});
+$('cnf').addEventListener('submit',e=>{e.preventDefault();doConnect()});
+$('cn').addEventListener('cancel',()=>{C=null});
+$('cfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f&&C)cnFile(f)});
 
 /* ---- backup ---- */
 async function saveFile(filename,data,type){
@@ -396,7 +449,7 @@ function treeSvg(){const src=$('tree').querySelector('svg').cloneNode(true),W=Ma
   src.setAttribute('width',L.w);src.setAttribute('height',L.h);src.setAttribute('x',(W-L.w)/2);src.setAttribute('y',top);
   const vars=[...document.querySelector('style').textContent.matchAll(/(--\w+):light-dark\((#\w+),/g)].map(m=>`${m[1]}:${m[2]}`).join(';');
   let x=28,y=top+L.h+26,k='';if(cond){for(const[f,i,t]of KEY){const wd=t.length*7.4+46;if(x+wd>W-10&&x>28){x=28;y+=26}k+=`<g transform="translate(${x} ${y-13})"><circle cx="9" cy="9" r="7" ${f}/>${i}<text x="25" y="14" class="k">${t}</text></g>`;x+=wd}y+=26}
-  k+=`<text x="28" y="${y}" class="k">${SHAPES}${cond?'':' The number is how many conditions are recorded.'}</text>`;const H=y+24;
+  k+=`<text x="28" y="${y}" class="k">${SHAPES()}${cond?'':' The number is how many conditions are recorded.'}</text>`;const H=y+24;
   const sub=[`Seen from ${own(P[view].name)} point of view`,cond?`tracing ${cond}`:'',new Date().toLocaleDateString(),sample?'example family (made up)':''].filter(Boolean).join(', ');
   return{W,H,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style>svg{${vars};font-family:Figtree,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}${$('treecss').textContent}.k{font-size:14px;fill:var(--mut)}</style><rect width="${W}" height="${H}" fill="#fff"/><text x="28" y="42" style="font-size:24px;font-weight:700;fill:var(--ink)">Family tree</text><text x="28" y="66" class="k">${esc(sub)}</text>${new XMLSerializer().serializeToString(src)}${k}</svg>`}}
 async function treeCanvas(){const t=treeSvg(),z=Math.min(2,9000/t.W,9000/t.H,Math.sqrt(4e7/(t.W*t.H))),im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(t.svg);await im.decode();
@@ -420,20 +473,20 @@ function modeBtn(){const k=isDark(),b=$('mode'),t=`Switch to ${k?'light':'dark'}
 function flipMode(){const want=isDark()?'light':'dark';delete R0.dataset.mode;if((isDark()?'dark':'light')!==want)R0.dataset.mode=want;try{R0.dataset.mode?localStorage.setItem('fht-mode',want):localStorage.removeItem('fht-mode')}catch{}modeBtn()}
 mq.addEventListener('change',modeBtn);const modeMO=new MutationObserver(modeBtn);modeMO.observe(R0,{attributes:true,attributeFilter:['data-theme']});modeBtn();
 function copyBox(t){$('cptxt').value=t;$('cp').showModal();$('cptxt').select()}
-async function doImport(f){try{const j=JSON.parse(await f.text()),ch={};if(!Array.isArray(j.people))throw 0;for(const o of j.people)if(okId(o?.id)&&(!P[o.id]||P[o.id].updated<(+o.updated||0)))ch[o.id]=norm(o.id,o);const n=Object.keys(ch).length;if(!n){toast('This tree is already up to date with that file.');return}await commit(ch,`${n} ${n===1?'record':'records'} loaded.`)}catch{toast('That file is not a family health tree backup.')}}
+async function doImport(f){try{const j=JSON.parse(await f.text()),ch={};if(!Array.isArray(j.people))throw 0;for(const o of j.people)if(okId(o?.id)&&(!P[o.id]||P[o.id].updated<(+o.updated||0)))ch[o.id]=norm(o.id,o);const n=Object.keys(ch).length;if(!n){toast('This tree is already up to date with that file.');return}await commit(ch,`${n} ${n===1?'record':'records'} loaded.${families().length>1?' Use Connect a family to join separate trees.':''}`)}catch{toast('That file is not a family health tree backup.')}}
 
 /* ---- example ---- */
 function example(){let t=0;const p=(id,name,sex,born,parents,conds=[],x={})=>norm(id,{name,sex,born,parents,conds:conds.map(([n,age,st,why,ctx])=>({n,age,st,why,ctx})),created:++t,known:conds.length?'yes':'',...x}),C='Coronary heart disease or heart attack',B='Breast cancer',T='Type 2 diabetes';
   const l=[p('nora','Nora Hale','F',1988,['tom','elena'],[['Migraine',19]]),p('tom','Thomas Hale','M',1958,['walt','irene'],[[C,53],['High cholesterol',40]],{smoke:'former'}),p('elena','Elena Ortega','F',1962,['sam','rosa'],[[B,44]]),p('ben','Ben Hale','M',1991,['tom','elena'],[],{known:'none'}),
   p('walt','Walter Hale','M',1931,[],[[C,52],['Lung cancer',66,'yes','smoking','a pack a day for 40 years']],{dead:true,diedAge:68,cause:'heart attack',smoke:'current'}),p('irene','Irene Hale','F',1934,[],[["Alzheimer's or other dementia",79]],{dead:true,diedAge:88}),p('sam','Samuel Ortega','M',1936,[],[[T,60],['High blood pressure',55],['Liver disease or cirrhosis',72,'yes','alcohol']],{alcohol:'past',dead:true,diedAge:81,cause:'stroke'}),p('rosa','Rosa Ortega','F',1938,[],[['Ovarian cancer',52],['BRCA1 or BRCA2 variant',null,'maybe']],{dead:true,diedAge:54,cause:'ovarian cancer'}),
   p('diane','Diane Webb','F',1961,['walt','irene'],[['High blood pressure',50]]),p('marco','Marco Ortega','M',1965,['sam','rosa'],[[T,49],['BRCA1 or BRCA2 variant',null,'yes']]),p('lucia','Lucia Ortega','F',1969,['sam','rosa'],[[B,47],['BRCA1 or BRCA2 variant',48]]),p('priya','Priya Nair','F',1967,[],[['Thyroid disease',38]]),p('maya','Maya Ortega','F',1996,['marco','priya'],[['Asthma',7]]),p('leo','Leo Ortega','M',1999,['marco','priya']),
-  p('paul','Paul Webb','M',1959,[],[],{known:'no'}),p('kate','Kate Webb','F',1990,['paul','diane'],[['High cholesterol',33]]),p('dan','Daniel Kim','M',1986,['joon','grace'],[],{partners:['nora'],known:'none'}),p('joon','Joon Kim','M',1955,[],[['Colorectal cancer',48]]),p('grace','Grace Kim','F',1957,[],[['Glaucoma',60]]),p('ivy','Ivy Kim','F',2017,['dan','nora'],[['Severe allergies',2]])];
+  p('paul','Paul Webb','M',1959,[],[],{known:'no'}),p('kate','Kate Webb','F',1990,['paul','diane'],[['High cholesterol',33]]),p('dan','Daniel Kim','M',1986,['joon','grace'],[],{partners:['nora'],ties:{nora:'married'},known:'none'}),p('joon','Joon Kim','M',1955,[],[['Colorectal cancer',48]]),p('grace','Grace Kim','F',1957,[],[['Glaucoma',60]]),p('ivy','Ivy Kim','F',2017,['dan','nora'],[['Severe allergies',2]])];
   real=P;P=Object.fromEntries(l.map(o=>[o.id,o]));sample=true;undoS=[];view='nora';cond=B;sel='';tab='history';render()}
 function leave(){sample=false;P=real;undoS=[];view='';cond='';sel='';render()}
 function setView(i){view=i;if(!sample){LS.set('fht-view',i);location.hash=i}sel='';tab='history';render();$('side').scrollTop=0}
 
 /* ---- events ---- */
-const A={first:()=>openForm(),example,leave,undo(){const b=undoS.pop();if(b)commit(b,'Undone.',true)},export:doExport,importpick:()=>$('file').click(),untrace(){cond='';render()},zin(){zoom=Math.min(2,zoom*1.2);draw()},zout(){zoom=Math.max(.25,zoom/1.2);draw()},fit(){fit(true,.25)},people(){sel='';render()},cancel(){D=null;$('dlg').close()},mode:flipMode,exopen(){const id=P[sel]?sel:view;$('ex-who').innerHTML=all().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}"${p.id===id?' selected':''}>${esc(p.name)}</option>`).join('');$('ex-tree').textContent=`The whole tree, seen from ${own(P[view].name)} point of view${cond?`, tracing ${cond}`:''}.`;$('ex').showModal()},exclose(){$('ex').close()},treepng:()=>runExport('treepng'),treepdf:()=>runExport('treepdf'),histpdf:()=>runExport('histpdf'),histtxt:()=>runExport('histtxt'),cpclose(){$('cp').close()},
+const A={first:()=>openForm(),example,leave,undo(){const b=undoS.pop();if(b)commit(b,'Undone.',true)},export:doExport,importpick:()=>$('file').click(),untrace(){cond='';render()},zin(){zoom=Math.min(2,zoom*1.2);draw()},zout(){zoom=Math.max(.25,zoom/1.2);draw()},fit(){fit(true,.25)},people(){sel='';render()},cancel(){D=null;$('dlg').close()},mode:flipMode,connect:openConnect,cnclose(){C=null;$('cn').close()},cnpick:()=>$('cfile').click(),exopen(){const id=P[sel]?sel:view;$('ex-who').innerHTML=all().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}"${p.id===id?' selected':''}>${esc(p.name)}</option>`).join('');$('ex-tree').textContent=`The whole tree, seen from ${own(P[view].name)} point of view${cond?`, tracing ${cond}`:''}.`;$('ex').showModal()},exclose(){$('ex').close()},treepng:()=>runExport('treepng'),treepdf:()=>runExport('treepdf'),histpdf:()=>runExport('histpdf'),histtxt:()=>runExport('histtxt'),cpclose(){$('cp').close()},
   async copy(){const t=summary(view);try{await navigator.clipboard.writeText(t);toast('Summary copied.')}catch{copyBox(t)}}};
 let moved=0;
 document.addEventListener('click',e=>{const n=e.target.closest('.n');if(n){if(moved>5)return;pickP(n.dataset.id);return}
@@ -450,10 +503,10 @@ $('tree').addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault
 $('view').addEventListener('change',e=>setView(e.target.value));
 $('cond').addEventListener('change',e=>{cond=e.target.value;tab=cond?'trace':'history';render()});
 $('file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f){if(sample)leave();doImport(f)}});
-const snap=()=>window.claude?.hot?.snapshot?.(()=>({D,ctx,q,sample,view,cond}));
+const snap=()=>window.claude?.hot?.snapshot?.(()=>({D,ctx,q,sample,view,cond,C}));
 $('form').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!D)return;$('ferr').textContent='';let bad=false;if(d.num){const v=t.value.replace(/\D/g,'').slice(0,+d.num);bad=v!==t.value;if(bad)t.value=v}
   if(d.f){D[d.f]=t.type==='checkbox'?t.checked:['born','diedAge'].includes(d.f)?num(t.value):t.value;if(d.f==='born'||d.f==='dead')bornHint(bad);if(d.f==='smoke'||d.f==='alcohol')conds();if(d.f==='dead')$('dd').hidden=!D.dead}
-  else if(d.x)ctx[d.x]=t.type==='checkbox'?t.checked:t.value;else if(d.p)D.parents[+d.p]=t.value;else if(d.ci)D.conds[+d.ci][d.k]=d.k==='age'?num(t.value):t.value,d.k==='why'&&(t.value||(D.conds[+d.ci].ctx=''),conds(),$(t.id).focus());else if(t.id==='f-q'){q=t.value;chips()}snap()});
+  else if(d.x)ctx[d.x]=t.type==='checkbox'?t.checked:t.value;else if(d.p)D.parents[+d.p]=t.value;else if(d.m)D.mt[+d.m].st=t.value;else if(d.ci)D.conds[+d.ci][d.k]=d.k==='age'?num(t.value):t.value,d.k==='why'&&(t.value||(D.conds[+d.ci].ctx=''),conds(),$(t.id).focus());else if(t.id==='f-q'){q=t.value;chips()}snap()});
 $('form').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='f-q'){e.preventDefault();$('cl').querySelector('button')?.click()}});
 $('form').addEventListener('submit',e=>{e.preventDefault();saveForm()});
 $('dlg').addEventListener('cancel',()=>{D=null});
@@ -462,7 +515,7 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(!sample&&P[
 /* ---- start ---- */
 function local(m){mode='local';msg=m;try{const o=JSON.parse(LS.get('fht-people')||'{}'),n={};for(const i in o)if(okId(i))n[i]=norm(i,o[i]);if(sample)real=n;else P=n}catch{}render()}
 async function boot(s){if(s?.sample)example();else render();if(s?.view)view=s.view;
-  const go=()=>{if(s?.D){openForm(s.D,s.ctx);s=null}};if(sample)go();
+  const go=()=>{if(s?.D){const m=s.D.mt;openForm(s.D,s.ctx);if(m)D.mt=m;form();s=null}else if(s?.C&&P[s.C.a]){C=s.C;C.same=C.same.filter(m=>P[m.a]);cnDraw();$('cn').showModal();s=null}};if(sample)go();
   if(!window.claude?.use){local('Saved in this browser only. Use Share and back up to move the tree to another device or person.');go();return}
   const slow=setTimeout(()=>{if(mode==='load'){$('load').textContent="Still trying to reach the saved tree. Check your connection, or that you're signed in."}},10000);
   try{db=await claude.use('db')}catch{db=null}

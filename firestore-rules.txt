@@ -48,9 +48,55 @@ service cloud.firestore {
         function parentTree() {
           return get(/databases/$(database)/documents/familyTrees/$(tree)).data;
         }
-        allow read: if canView(parentTree());
+        // A connected family's owner may read, but only while the link both
+        // sides agreed to still exists. They can never write.
+        function linkedFamily() {
+          let grant = get(/databases/$(database)/documents/familyTrees/$(tree)/grants/$(request.auth.token.email.lower())).data;
+          let link = get(/databases/$(database)/documents/familyLinks/$(grant.link)).data;
+          return link.status == 'accepted'
+            && ((link.fromTree == tree && link.toEmail == request.auth.token.email.lower())
+              || (link.toTree == tree && link.fromEmail == request.auth.token.email.lower()));
+        }
+        allow read: if canView(parentTree()) || (signedIn() && linkedFamily());
         allow write: if canEdit(parentTree());
       }
+
+      // Which connected person may read this tree. Only the owner manages these.
+      match /grants/{email} {
+        allow read, write: if signedIn()
+          && get(/databases/$(database)/documents/familyTrees/$(tree)).data.ownerId == request.auth.uid;
+      }
+    }
+
+    // Requests to connect two families, and the live links once accepted
+    match /familyLinks/{link} {
+      function verified() {
+        return request.auth != null && request.auth.token.email_verified == true;
+      }
+      function me() {
+        return request.auth.token.email.lower();
+      }
+      function owns(tree) {
+        return get(/databases/$(database)/documents/familyTrees/$(tree)).data.ownerId == request.auth.uid;
+      }
+
+      allow read, delete: if verified()
+        && (resource.data.fromUid == request.auth.uid || resource.data.toEmail == me());
+      allow create: if verified()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.fromEmail == me()
+        && request.resource.data.toEmail != me()
+        && owns(request.resource.data.fromTree);
+      // The only change allowed is the invited person accepting, for a tree they own
+      allow update: if verified()
+        && resource.data.toEmail == me()
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.toUid == request.auth.uid
+        && owns(request.resource.data.toTree)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'toUid', 'toTree', 'toFam', 'toPerson', 'toSpouse']);
     }
 
   }

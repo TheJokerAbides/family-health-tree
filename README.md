@@ -14,6 +14,7 @@ Everything is in `index.html`; there is no build step.
 - Signed in with Google, it is saved in Firestore in the `lifeledger-clone` project, the same one the LifeLedger apps use. The tree's owner chooses which Google accounts can view or edit it. Whoever administers the Firebase project can also see the data.
 - To move or share a tree, use **Share and back up** to save a file, then load it in another browser. Loading merges by person and keeps the most recently edited record.
 - **Export** saves the tree as a PDF or image, and any person's family history as a PDF or text file.
+- **Ask a family to connect** links two people's trees live through a couple. Each tree stays separate, the other family's people are view only, and either owner can disconnect. Only the two tree owners see across the link.
 - To join two families, such as after a marriage or a child, use **Connect a family** and load the other family's backup file, or link people already in the tree.
 - Backup and export files are not encrypted. Don't commit them to this repository.
 

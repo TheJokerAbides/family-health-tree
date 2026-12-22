@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Family health tree</title>
+<title>Family ♥ Tree</title>
 <meta name="claude:search" content="A family medical history app drawn as a pedigree chart, or genogram. People add relatives and their health conditions, note a likely cause such as smoking, trace one condition through the family, and switch whose point of view the tree and history are shown from. Clean white and grey app with blue controls and coral trace lines. Also called a family health portrait or medical family tree.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21C5.4 16.4 2.2 12.9 2.2 8.7 2.2 5.5 4.6 3.2 7.5 3.2c1.9 0 3.5 1 4.5 2.6 1-1.6 2.6-2.6 4.5-2.6 2.9 0 5.3 2.3 5.3 5.5 0 4.2-3.2 7.7-9.8 12.3Z' fill='%23e5432d'/%3E%3Cpath d='M12 17v-6.2M12 14.2 8.2 10.6M12 12.6l3.8-3.4' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#15181d);--ground:light-dark(#f6f6f7,#0e1013);--ink:light-dark(#15171c,#f1f2f4);--mut:light-dark(#646872,#a2a7b2);--soft:light-dark(#fff0ed,#35201d);--tint:light-dark(#e6ecff,#1d2a52);--line:light-dark(#c6c9d0,#4a4f5a);--rule:light-dark(#e7e8eb,#282c34);--pri:light-dark(#2b50f0,#8ea6ff);--onpri:light-dark(#fff,#0e1430);--hot:light-dark(#e5432d,#ff7f6b);--onhot:light-dark(#fff,#2b0d08);--field:light-dark(#fff,#1c2027)}
@@ -28,7 +29,8 @@ a,#empty .txt,#note .txt,#pane .txt.sm{color:var(--pri)}[hidden]{display:none!im
 <body>
 <style>
 header{background:var(--bg);border-bottom:1px solid var(--rule);padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
-header h1{font-size:19px;font-weight:700;line-height:1.2;margin-right:auto}
+header h1{font-size:21px;font-weight:700;display:flex;align-items:center;gap:6px;line-height:1.2;margin-right:auto}
+header h1 svg{width:30px;height:30px;flex:none}#hub{color:var(--ink);text-decoration:none;font-weight:500;border-color:var(--rule);border-radius:10px}#hub:hover{border-color:var(--pri)}
 header label{display:flex;align-items:center;gap:10px;font-weight:500;color:var(--mut)}
 header select{width:auto;max-width:210px;color:var(--ink);font-weight:600!important;background:var(--tint)!important;border-color:transparent!important}
 header summary{border:1px solid var(--rule);font-weight:500}header summary:hover{border-color:var(--pri)}
@@ -38,7 +40,8 @@ header summary::-webkit-details-marker{display:none}
 #note{background:var(--ground);border-bottom:1px solid var(--rule);font-size:14px;padding:4px 20px;min-height:40px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
 </style>
 <header>
-  <h1>Family health tree</h1>
+  <h1>Family <svg viewBox="0 0 24 24" role="img" aria-label="love"><path d="M12 21C5.4 16.4 2.2 12.9 2.2 8.7 2.2 5.5 4.6 3.2 7.5 3.2c1.9 0 3.5 1 4.5 2.6 1-1.6 2.6-2.6 4.5-2.6 2.9 0 5.3 2.3 5.3 5.5 0 4.2-3.2 7.7-9.8 12.3Z" fill="var(--hot)"/><path d="M12 17v-6.2M12 14.2 8.2 10.6M12 12.6l3.8-3.4" fill="none" stroke="var(--onhot)" stroke-width="1.5" stroke-linecap="round"/><g fill="var(--onhot)"><circle cx="8.2" cy="10.4" r="1.4"/><circle cx="12" cy="9.8" r="1.4"/><circle cx="15.8" cy="9" r="1.4"/></g></svg> Tree</h1>
+  <a class="btn" id="hub" href="https://thejokerabides.github.io/pour-ledger/" title="Back to the LifeLedger hub">&larr; Hub</a>
   <label id="vlab" hidden>Viewing as <select id="view"></select></label>
   <button id="undo" data-act="undo" hidden>Undo</button>
   <details id="more"><summary>Share and back up</summary>
@@ -84,7 +87,7 @@ dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px}d
 #empty{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:30px;padding:30px max(5vw,16px);background:var(--ground)}
 #empty h2{font-size:clamp(32px,4.6vw,50px);line-height:1.05}#empty div{display:grid;gap:18px;max-width:520px}#empty>svg{width:100%;max-height:62vh}
 @media(max-width:860px){body{height:auto}#app{grid-template-columns:minmax(0,1fr)}#tree{height:56vh;flex:none}#side{border:0;border-top:1px solid var(--rule);overflow:visible;padding-inline:16px;scroll-margin-top:0}#empty{grid-template-columns:minmax(0,1fr);flex:none}#empty>svg{max-height:300px}}
-@media(max-width:480px){header h1{flex-basis:100%}header label{flex:1 1 100%}header select{flex:1;max-width:none}#trace select{flex:1}}
+@media(max-width:480px){header label{flex:1 1 100%}header select{flex:1;max-width:none}#trace select{flex:1}}
 </style>
 <div id="load" style="padding:40px 16px">Opening the tree…</div>
 <div id="empty" hidden>

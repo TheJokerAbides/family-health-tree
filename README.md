@@ -1,8 +1,10 @@
-# Family health tree
+# Family ♥ Tree
 
 Map a family's medical history, trace a condition through it, and switch to any person's point of view.
 
 Live site: https://thejokerabides.github.io/family-health-tree/
+
+Part of the [LifeLedger apps](https://thejokerabides.github.io/pour-ledger/).
 
 Everything is in `index.html`; there is no build step.
 

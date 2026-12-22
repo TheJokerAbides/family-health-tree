@@ -21,4 +21,4 @@ This is a record-keeping tool, not medical advice.
 
 ## Database setup
 
-Add the block in `firestore-rules.txt` to the project's Firestore rules. Until then the app detects that it's missing and keeps everything in the browser.
+`firestore-rules.txt` is the full set of Firestore rules for the project, covering the LifeLedger apps too. Changing the file here does nothing by itself: paste it into the Firebase console and publish it. Until then the app detects that it's missing and keeps everything in the browser.

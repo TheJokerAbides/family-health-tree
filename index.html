@@ -32,7 +32,7 @@ a,#empty .txt,#note .txt,#pane .txt.sm{color:var(--pri)}[hidden]{display:none!im
 <style>
 header{background:var(--bg);border-bottom:1px solid var(--rule);padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 header h1{font-size:21px;font-weight:700;display:flex;align-items:center;gap:6px;line-height:1.2;margin-right:auto}
-header h1 svg{width:30px;height:30px;flex:none}#mode{width:44px;padding:0}#mode svg{width:20px;height:20px}
+header h1 .tw{color:light-dark(#1a7f45,#5fd38d)}header h1 svg{width:30px;height:30px;flex:none}#mode{width:44px;padding:0}#mode svg{width:20px;height:20px}
 #hub{color:var(--ink);text-decoration:none;font-weight:500;border-color:var(--rule);border-radius:10px}#hub:hover{border-color:var(--pri)}
 header label{display:flex;align-items:center;gap:10px;font-weight:500;color:var(--mut)}
 header select{width:auto;max-width:210px;color:var(--ink);font-weight:600!important;background:var(--tint)!important;border-color:transparent!important}
@@ -43,7 +43,7 @@ header summary::-webkit-details-marker{display:none}
 #note{background:var(--ground);border-bottom:1px solid var(--rule);font-size:14px;padding:4px 20px;min-height:40px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
 </style>
 <header>
-  <h1>Family <svg viewBox="0 0 24 24" role="img" aria-label="love"><path d="M12 21C5.4 16.4 2.2 12.9 2.2 8.7 2.2 5.5 4.6 3.2 7.5 3.2c1.9 0 3.5 1 4.5 2.6 1-1.6 2.6-2.6 4.5-2.6 2.9 0 5.3 2.3 5.3 5.5 0 4.2-3.2 7.7-9.8 12.3Z" fill="var(--hot)"/><path d="M12 17v-6.2M12 14.2 8.2 10.6M12 12.6l3.8-3.4" fill="none" stroke="var(--onhot)" stroke-width="1.5" stroke-linecap="round"/><g fill="var(--onhot)"><circle cx="8.2" cy="10.4" r="1.4"/><circle cx="12" cy="9.8" r="1.4"/><circle cx="15.8" cy="9" r="1.4"/></g></svg> Tree</h1>
+  <h1>Family <svg viewBox="0 0 24 24" role="img" aria-label="love"><path d="M12 21C5.4 16.4 2.2 12.9 2.2 8.7 2.2 5.5 4.6 3.2 7.5 3.2c1.9 0 3.5 1 4.5 2.6 1-1.6 2.6-2.6 4.5-2.6 2.9 0 5.3 2.3 5.3 5.5 0 4.2-3.2 7.7-9.8 12.3Z" fill="var(--hot)"/><path d="M12 17v-6.2M12 14.2 8.2 10.6M12 12.6l3.8-3.4" fill="none" stroke="var(--onhot)" stroke-width="1.5" stroke-linecap="round"/><g fill="var(--onhot)"><circle cx="8.2" cy="10.4" r="1.4"/><circle cx="12" cy="9.8" r="1.4"/><circle cx="15.8" cy="9" r="1.4"/></g></svg> <span class="tw">Tree</span></h1>
   <a class="btn" id="hub" href="https://thejokerabides.github.io/pour-ledger/" title="Back to the LifeLedger hub">&larr; Hub</a>
   <label id="vlab" hidden>Viewing as <select id="view"></select></label>
   <button id="undo" data-act="undo" hidden>Undo</button>

@@ -1,31 +1,57 @@
-// Family Tree access rules. Paste inside the existing
-//   match /databases/{database}/documents { ... }
-// block, next to the rules for wines and rounds. Do not replace those.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
 
-match /familyTrees/{tree} {
-  function signedIn() {
-    return request.auth != null && request.auth.token.email_verified == true;
-  }
-  function canEdit(t) {
-    return signedIn() && (t.ownerId == request.auth.uid
-      || request.auth.token.email.lower() in t.editors);
-  }
-  function canView(t) {
-    return canEdit(t)
-      || (signedIn() && request.auth.token.email.lower() in t.viewers);
-  }
-
-  allow read: if canView(resource.data);
-  allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid;
-  allow update: if signedIn() && resource.data.ownerId == request.auth.uid
-    && request.resource.data.ownerId == request.auth.uid;
-  allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
-
-  match /people/{person} {
-    function parentTree() {
-      return get(/databases/$(database)/documents/familyTrees/$(tree)).data;
+    // Pour Ledger: each person sees and changes only their own bottles
+    match /wines/{wine} {
+      allow read, delete: if request.auth != null
+        && resource.data.ownerId == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.ownerId == request.auth.uid;
+      allow update: if request.auth != null
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == request.auth.uid;
     }
-    allow read: if canView(parentTree());
-    allow write: if canEdit(parentTree());
+
+    // Birdie Ledger: each person sees and changes only their own rounds
+    match /rounds/{round} {
+      allow read, delete: if request.auth != null
+        && resource.data.ownerId == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.ownerId == request.auth.uid;
+      allow update: if request.auth != null
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == request.auth.uid;
+    }
+
+    // Family Tree: the owner, plus people the owner shares with
+    match /familyTrees/{tree} {
+      function signedIn() {
+        return request.auth != null && request.auth.token.email_verified == true;
+      }
+      function canEdit(t) {
+        return signedIn() && (t.ownerId == request.auth.uid
+          || request.auth.token.email.lower() in t.editors);
+      }
+      function canView(t) {
+        return canEdit(t)
+          || (signedIn() && request.auth.token.email.lower() in t.viewers);
+      }
+
+      allow read: if canView(resource.data);
+      allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow update: if signedIn() && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == request.auth.uid;
+      allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+
+      match /people/{person} {
+        function parentTree() {
+          return get(/databases/$(database)/documents/familyTrees/$(tree)).data;
+        }
+        allow read: if canView(parentTree());
+        allow write: if canEdit(parentTree());
+      }
+    }
+
   }
 }
